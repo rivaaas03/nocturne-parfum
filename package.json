@@ -1,11 +1,7 @@
 {
   "name": "nocturne-parfum",
   "version": "1.0.0",
-  "description": "Tienda editorial de perfumería árabe y de autor — NOCTURNE PARFUM",
+  "description": "Tienda editorial de perfumería árabe y de autor - NOCTURNE PARFUM",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "python3 -m http.server 4173",
-    "sync": "python3 sync_catalog.py"
-  }
+  "type": "module"
 }
