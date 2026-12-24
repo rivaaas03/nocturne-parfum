@@ -277,19 +277,18 @@ function renderProducts() {
   }
 
   dom.productGrid.innerHTML = filtered
-    .map((p, idx) => {
+    .map((p) => {
       const price = resolvePricing(p, state.meta);
       const savings = price.ahorro_usdt;
       const fallback = escapeHtml(p.imagen_fallback || 'assets/perfume-oud.jpg');
       const altImg = escapeHtml(p.imagen_alt || p.imagen);
-      const notesHtml = (p.notas_resumen || [])
+      const notesText = (p.notas_resumen || [])
         .slice(0, 3)
-        .map((n) => `<span>${escapeHtml(n)}</span>`)
+        .map((n) => escapeHtml(n))
         .join('<span class="note-dot">·</span>');
-      const projPct = Math.min(100, Math.round(((Number(p.proyeccion) || 8.5) / 10) * 100));
 
       return `
-        <article class="product-card" style="animation-delay:${Math.min(idx * 30, 200)}ms" data-product-id="${escapeHtml(p.id)}">
+        <article class="product-card" data-product-id="${escapeHtml(p.id)}">
           <div class="card-media" data-inspect="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="Vista rápida de ${escapeHtml(p.nombre)}">
             <img class="img-main" src="${escapeHtml(p.imagen)}" data-fallback="${fallback}" alt="${escapeHtml(p.nombre_completo || p.nombre)}" loading="lazy" />
             <img class="img-alt" src="${altImg}" data-fallback="${fallback}" alt="" loading="lazy" aria-hidden="true" />
@@ -306,31 +305,25 @@ function renderProducts() {
           <div class="card-body">
             <div class="card-meta-row">
               <span class="card-brand">${escapeHtml(p.marca)}</span>
-              <span>${escapeHtml(p.genero)} · ${escapeHtml(p.volumen)}</span>
+              <span class="card-vol">${escapeHtml(p.volumen)}</span>
             </div>
 
             <h3 class="card-title" data-inspect="${escapeHtml(p.id)}">${escapeHtml(p.nombre)}</h3>
 
-            <div class="card-notes">${notesHtml}</div>
-
-            <div class="card-perf">
-              <span>Proyección</span>
-              <div class="perf-bar" aria-hidden="true"><div class="perf-fill" style="width:${projPct}%"></div></div>
-              <span class="tabular">${Number(p.proyeccion || 8.8).toFixed(1)}</span>
-            </div>
+            <div class="card-notes">${notesText}</div>
 
             <div class="card-pricing">
-              <div>
+              <div class="price-block">
                 <div class="price-usdt tabular">
-                  ${formatUsd(price.precio_usdt_efectivo)} <small>USDT / Efec.</small>
+                  ${formatUsd(price.precio_usdt_efectivo)} <small>USDT</small>
                 </div>
                 <div class="price-ref-row tabular">
                   <span>BCV ${formatUsd(price.precio_euro_bcv)}</span>
-                  <span class="savings-tag">Ahorras ${formatUsd(savings)}</span>
+                  ${savings > 0 ? `<span class="savings-inline">-${formatUsd(savings)}</span>` : ''}
                 </div>
               </div>
               <button type="button" class="card-add-btn" data-add="${escapeHtml(p.id)}" aria-label="Agregar ${escapeHtml(p.nombre)} a la bolsa">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               </button>
             </div>
           </div>
@@ -340,6 +333,7 @@ function renderProducts() {
     .join('');
 
   bindImageFallbacks(dom.productGrid);
+  animateCatalogStagger();
 
   dom.productGrid.querySelectorAll('[data-inspect]').forEach((el) => {
     const handler = () => {
@@ -385,14 +379,81 @@ function resetFilters() {
   renderProducts();
 }
 
+/* ---------- Light GSAP Micro-Interactions (fail-open, no Lenis) ---------- */
+function getGsap() {
+  if (typeof window === 'undefined' || !window.gsap) return null;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  return window.gsap;
+}
+
+function initGsapFlag() {
+  if (getGsap()) {
+    document.documentElement.classList.add('has-gsap');
+  }
+}
+
+function animateHeroEntrance() {
+  const gsap = getGsap();
+  if (!gsap) return;
+  const targets = document.querySelectorAll('.hero-copy .eyebrow, .hero-title, .hero-subtitle, .hero-actions, .hero-meta-panel');
+  if (!targets.length) return;
+  gsap.fromTo(
+    targets,
+    { y: 16, opacity: 0 },
+    {
+      y: 0,
+      opacity: 1,
+      duration: 0.62,
+      stagger: 0.06,
+      ease: 'power2.out',
+      clearProps: 'transform,opacity',
+    }
+  );
+}
+
+function animateCatalogStagger() {
+  const gsap = getGsap();
+  if (!gsap || !dom.productGrid) return;
+  const cards = Array.from(dom.productGrid.querySelectorAll('.product-card')).slice(0, 12);
+  if (!cards.length) return;
+  gsap.killTweensOf(cards);
+  gsap.fromTo(
+    cards,
+    { y: 14, opacity: 0 },
+    {
+      y: 0,
+      opacity: 1,
+      duration: 0.42,
+      stagger: 0.032,
+      ease: 'power2.out',
+      clearProps: 'transform,opacity',
+    }
+  );
+}
+
 /* ---------- Overlay / Modal / Drawer Management ---------- */
 function syncBackdrop() {
-  const anyOpen =
-    dom.quickViewModal.classList.contains('is-open') ||
-    dom.bagDrawer.classList.contains('is-open');
+  const qvOpen = dom.quickViewModal.classList.contains('is-open');
+  const bagOpen = dom.bagDrawer.classList.contains('is-open');
+  const anyOpen = qvOpen || bagOpen;
+
   dom.backdrop.classList.toggle('is-open', anyOpen);
   dom.backdrop.setAttribute('aria-hidden', String(!anyOpen));
-  document.body.classList.toggle('no-scroll', anyOpen);
+
+  // Keep mobile touch scroll unblocked for drawers; lock body only for centered modal or desktop overlay
+  const isMobile = window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
+  const shouldLockBody = qvOpen || (bagOpen && !isMobile);
+  document.body.classList.toggle('no-scroll', shouldLockBody);
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.backdrop);
+    if (anyOpen) {
+      gsap.to(dom.backdrop, { opacity: 1, duration: 0.24, ease: 'power2.out', pointerEvents: 'auto' });
+    } else {
+      gsap.to(dom.backdrop, { opacity: 0, duration: 0.2, ease: 'power2.in', pointerEvents: 'none' });
+    }
+  }
 }
 
 function openQuickView(product) {
@@ -407,12 +468,29 @@ function openQuickView(product) {
   dom.quickViewModal.classList.add('is-open');
   dom.quickViewModal.setAttribute('aria-hidden', 'false');
   syncBackdrop();
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.quickViewModal);
+    gsap.fromTo(
+      dom.quickViewModal,
+      { opacity: 0, y: 12, scale: 0.985 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'power2.out', pointerEvents: 'auto' }
+    );
+  }
 }
 
 function closeQuickView() {
+  if (!dom.quickViewModal.classList.contains('is-open')) return;
   dom.quickViewModal.classList.remove('is-open');
   dom.quickViewModal.setAttribute('aria-hidden', 'true');
   syncBackdrop();
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.quickViewModal);
+    gsap.to(dom.quickViewModal, { opacity: 0, y: 10, scale: 0.985, duration: 0.2, ease: 'power2.in', pointerEvents: 'none' });
+  }
 }
 
 function openBag() {
@@ -420,18 +498,46 @@ function openBag() {
   dom.bagDrawer.classList.add('is-open');
   dom.bagDrawer.setAttribute('aria-hidden', 'false');
   syncBackdrop();
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.bagDrawer);
+    gsap.to(dom.bagDrawer, { x: 0, duration: 0.34, ease: 'power3.out' });
+  }
 }
 
 function closeBag() {
+  if (!dom.bagDrawer.classList.contains('is-open')) return;
   dom.bagDrawer.classList.remove('is-open');
   dom.bagDrawer.setAttribute('aria-hidden', 'true');
   syncBackdrop();
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.bagDrawer);
+    gsap.to(dom.bagDrawer, { x: '100%', duration: 0.24, ease: 'power2.in' });
+  }
 }
 
 function toggleAiPanel(forceOpen) {
   const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !dom.aiPanel.classList.contains('is-open');
   dom.aiPanel.classList.toggle('is-open', shouldOpen);
   dom.aiPanel.setAttribute('aria-hidden', String(!shouldOpen));
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.aiPanel);
+    if (shouldOpen) {
+      gsap.fromTo(
+        dom.aiPanel,
+        { opacity: 0, y: 16, scale: 0.97 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'power2.out', pointerEvents: 'auto' }
+      );
+    } else {
+      gsap.to(dom.aiPanel, { opacity: 0, y: 12, scale: 0.97, duration: 0.18, ease: 'power2.in', pointerEvents: 'none' });
+    }
+  }
+
   if (shouldOpen) {
     setTimeout(() => dom.aiInput.focus(), 160);
   }
@@ -665,6 +771,8 @@ function runStepSafely(stepName, fn) {
 
 /* ---------- Bootstrap ---------- */
 async function init() {
+  initGsapFlag();
+  runStepSafely('animación hero', () => animateHeroEntrance());
   runStepSafely('esqueleto de carga', () => renderSkeletons(6));
   runStepSafely('eventos de navegación y filtros', () => bindEvents());
   runStepSafely('Asesor IA', () =>
