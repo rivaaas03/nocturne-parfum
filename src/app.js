@@ -13,10 +13,12 @@ import {
   loadBag,
   saveBag,
   buildWhatsAppOrderUrl,
+  isPaymentReferenceRequired,
+  MIN_PAYMENT_REF_LENGTH,
   showToast,
 } from './utils.js';
 import { renderQuickViewContent } from './components/quickView.js';
-import { renderBagDrawer } from './components/bagDrawer.js';
+import { renderBagDrawer, updateCheckoutSummary } from './components/bagDrawer.js';
 import { initOlfactoryQuiz } from './components/quiz.js';
 import { initAiAdvisor } from './components/aiAdvisor.js';
 
@@ -24,6 +26,11 @@ const state = {
   meta: null,
   products: [],
   bag: loadBag(),
+  checkout: {
+    method: 'usdt_cash',
+    reference: '',
+    customEuroRate: '',
+  },
   filters: {
     family: 'Todas',
     gender: 'Todos',
@@ -93,7 +100,19 @@ const bagElements = {
   savingsFillEl: document.getElementById('savingsBarFill'),
   disclaimerEl: document.getElementById('bagRateDisclaimer'),
   navBadgeEl: document.getElementById('navBagCount'),
+  checkoutPanelEl: document.getElementById('bagCheckoutPanel'),
+  activeMethodBadgeEl: document.getElementById('bagActiveMethodBadge'),
+  paymentTabsEl: document.getElementById('bagPaymentTabs'),
+  detailsEl: document.getElementById('bagPaymentDetails'),
+  refFieldEl: document.getElementById('bagRefField'),
+  refInputEl: document.getElementById('bagPaymentRef'),
+  refCounterEl: document.getElementById('bagRefCounter'),
+  refHintEl: document.getElementById('bagRefHint'),
+  footerMethodLabelEl: document.getElementById('bagFooterMethodLabel'),
+  footerSubEl: document.getElementById('bagFooterSub'),
+  footerTotalEl: document.getElementById('bagFooterTotal'),
   checkoutBtn: dom.btnCheckoutWa,
+  checkoutBtnLabelEl: document.getElementById('btnCheckoutWaLabel'),
   clearBtn: dom.btnClearBag,
 };
 
@@ -429,7 +448,7 @@ function getBagItems() {
 }
 
 function syncBagUI() {
-  renderBagDrawer(bagElements, getBagItems(), state.meta, {
+  renderBagDrawer(bagElements, getBagItems(), state.meta, state.checkout, {
     onChangeQty: (id, delta) => {
       const next = (state.bag[id] || 0) + delta;
       if (next <= 0) delete state.bag[id];
@@ -441,6 +460,10 @@ function syncBagUI() {
       delete state.bag[id];
       saveBag(state.bag);
       syncBagUI();
+    },
+    onChangeEuroRate: (rawRate) => {
+      state.checkout.customEuroRate = rawRate;
+      updateCheckoutSummary(bagElements, getBagItems(), state.meta, state.checkout);
     },
   });
 }
@@ -508,16 +531,43 @@ function bindEvents() {
   dom.btnHeroAdvisor.addEventListener('click', () => toggleAiPanel(true));
   dom.btnOpenAdvisorNav.addEventListener('click', () => toggleAiPanel(true));
 
+  // Payment method selector
+  bagElements.paymentTabsEl?.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-method]');
+    if (!tab) return;
+    const nextMethod = tab.dataset.method;
+    if (!nextMethod || nextMethod === state.checkout.method) return;
+    state.checkout.method = nextMethod;
+    syncBagUI();
+  });
+
+  // Payment reference / comprobante
+  bagElements.refInputEl?.addEventListener('input', (e) => {
+    state.checkout.reference = e.target.value;
+    updateCheckoutSummary(bagElements, getBagItems(), state.meta, state.checkout);
+  });
+
   // Checkout WhatsApp
-  dom.btnCheckoutWa.addEventListener('click', () => {
+  dom.btnCheckoutWa?.addEventListener('click', () => {
     const items = getBagItems();
-    if (!items.length) return;
-    const url = buildWhatsAppOrderUrl(items, state.meta);
+    if (!items.length) {
+      showToast('Tu bolsa está vacía');
+      return;
+    }
+    const requiresRef = isPaymentReferenceRequired(state.checkout.method);
+    const trimmedRef = String(state.checkout.reference || '').trim();
+    if (requiresRef && trimmedRef.length < MIN_PAYMENT_REF_LENGTH) {
+      showToast(`Ingresa tu referencia (mínimo ${MIN_PAYMENT_REF_LENGTH} caracteres)`);
+      bagElements.refInputEl?.focus();
+      return;
+    }
+    const url = buildWhatsAppOrderUrl(items, state.meta, state.checkout);
     window.open(url, '_blank', 'noopener,noreferrer');
   });
 
-  dom.btnClearBag.addEventListener('click', () => {
+  dom.btnClearBag?.addEventListener('click', () => {
     state.bag = {};
+    state.checkout.reference = '';
     saveBag(state.bag);
     syncBagUI();
     showToast('Bolsa vaciada');
