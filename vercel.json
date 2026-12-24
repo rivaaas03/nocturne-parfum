@@ -1,11 +1,5 @@
 {
   "cleanUrls": true,
-  "rewrites": [
-    {
-      "source": "/api/recommend.js",
-      "destination": "/api/recommend"
-    }
-  ],
   "headers": [
     {
       "source": "/public/catalog.json",
