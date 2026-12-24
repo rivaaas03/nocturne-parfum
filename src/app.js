@@ -131,6 +131,7 @@ const bagElements = {
 
 let isBagClosing = false;
 let ruleTriggers = [];
+let aiController = null;
 
 /* ---------- Motion Helpers (fail-open, prefers-reduced-motion aware) ---------- */
 function prefersReducedMotion() {
@@ -588,7 +589,7 @@ function buildProductCardHtml(p, showBrandLabel = false) {
             ${formatUsd(price.precio_usdt_efectivo)}<small>USDT</small>
           </div>
           <div class="card-price-bcv tabular">
-            Ref. BCV ${formatUsd(price.precio_euro_bcv)}
+            Tasa BCV Euro ${formatUsd(price.precio_euro_bcv)}
           </div>
         </div>
 
@@ -759,6 +760,11 @@ function openQuickView(product) {
       addToBag(p);
       closeQuickView();
       openBag();
+    },
+    onAskAi: (p) => {
+      closeQuickView();
+      aiController?.setContextProduct(p);
+      toggleAiPanel(true);
     },
   });
   dom.quickViewModal.classList.add('is-open');
@@ -938,11 +944,21 @@ function bindEvents() {
     closeBag();
   });
 
-  // AI Advisor
-  dom.aiFab?.addEventListener('click', () => toggleAiPanel());
+  // AI Advisor (global triggers never attach a perfume context)
+  dom.aiFab?.addEventListener('click', () => {
+    const isOpening = !dom.aiPanel?.classList.contains('is-open');
+    if (isOpening) aiController?.clearContextProduct();
+    toggleAiPanel();
+  });
   dom.btnCloseAi?.addEventListener('click', () => toggleAiPanel(false));
-  dom.btnHeroAdvisor?.addEventListener('click', () => toggleAiPanel(true));
-  dom.btnOpenAdvisorNav?.addEventListener('click', () => toggleAiPanel(true));
+  dom.btnHeroAdvisor?.addEventListener('click', () => {
+    aiController?.clearContextProduct();
+    toggleAiPanel(true);
+  });
+  dom.btnOpenAdvisorNav?.addEventListener('click', () => {
+    aiController?.clearContextProduct();
+    toggleAiPanel(true);
+  });
 
   // Payment method selector
   bagElements.paymentTabsEl?.addEventListener('click', (e) => {
@@ -1055,6 +1071,19 @@ function runStepSafely(stepName, fn) {
   }
 }
 
+const PLACEHOLDER_IMAGE_RE = /^\/?assets\/perfume-/i;
+const MINI_NAME_RE = /\bmini\b/i;
+
+function hasRealProductPhoto(product) {
+  const img = String(product?.imagen || '').trim();
+  if (!img || PLACEHOLDER_IMAGE_RE.test(img)) return false;
+  const isRemote = /^https?:\/\//i.test(img);
+  if (!isRemote) return false;
+  const label = `${product?.marca || ''} ${product?.nombre || ''} ${product?.nombre_completo || ''}`;
+  if (MINI_NAME_RE.test(label) && !isRemote) return false;
+  return true;
+}
+
 /* ---------- Bootstrap ---------- */
 async function init() {
   runStepSafely('GSAP ScrollTrigger', () => initGsapPlugins());
@@ -1063,22 +1092,27 @@ async function init() {
   runStepSafely('animaciones de scroll', () => initScrollAnimations());
   runStepSafely('esqueleto de carga', () => renderSkeletons(8));
   runStepSafely('eventos de navegación y filtros', () => bindEvents());
-  runStepSafely('Asesor IA', () =>
-    initAiAdvisor(
+  runStepSafely('Asesor IA', () => {
+    aiController = initAiAdvisor(
       {
         panel: dom.aiPanel,
         messagesEl: dom.aiMessages,
         form: dom.aiForm,
         input: dom.aiInput,
         promptChips: Array.from(document.querySelectorAll('.ai-prompt-chip')),
+        promptsEl: document.getElementById('aiPrompts'),
+        contextBarEl: document.getElementById('aiContextBar'),
+        contextCheckboxEl: document.getElementById('aiContextCheckbox'),
+        contextLabelEl: document.getElementById('aiContextLabel'),
+        removeContextBtn: document.getElementById('btnRemoveAiContext'),
       },
       () => state.products,
       (product) => {
         toggleAiPanel(false);
         openQuickView(product);
       }
-    )
-  );
+    );
+  });
 
   let data;
   try {
@@ -1098,8 +1132,9 @@ async function init() {
     return;
   }
 
+  const rawProducts = Array.isArray(data.productos) ? data.productos : [];
   state.meta = data.meta || {};
-  state.products = Array.isArray(data.productos) ? data.productos : [];
+  state.products = rawProducts.filter(hasRealProductPhoto);
   const familias =
     Array.isArray(data.familias) && data.familias.length
       ? data.familias

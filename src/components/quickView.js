@@ -104,6 +104,10 @@ export function renderQuickViewContent(container, product, meta, selectedMethod 
         <button type="button" class="btn btn-primary btn-full" id="btnQvAddToBag">
           ${product.ultimas_unidades ? 'Agregar a la bolsa · Últimas unds.' : 'Agregar a la bolsa'}
         </button>
+
+        <div class="qv-ai-optional">
+          <button type="button" class="qv-ai-link" id="btnQvAskAi">Consultar con IA (opcional)</button>
+        </div>
       </div>
     </div>
   `;
@@ -121,6 +125,13 @@ export function renderQuickViewContent(container, product, meta, selectedMethod 
   if (addBtn) {
     addBtn.addEventListener('click', () => {
       handlers.onAdd(product);
+    });
+  }
+
+  const askAiBtn = container.querySelector('#btnQvAskAi');
+  if (askAiBtn) {
+    askAiBtn.addEventListener('click', () => {
+      handlers?.onAskAi?.(product);
     });
   }
 }

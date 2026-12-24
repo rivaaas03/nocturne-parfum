@@ -197,7 +197,7 @@ export function initOlfactoryQuiz(panelEl, getCatalog, onInspectProduct) {
             <div class="match-card-info">
               <span class="match-card-brand">${escapeHtml(product.marca)}</span>
               <strong class="match-card-name">${escapeHtml(product.nombre)}</strong>
-              <span class="match-card-price tabular">${formatUsd(price.precio_usdt_efectivo)} USDT · <span style="color:var(--text-muted);font-size:0.74rem;">BCV ${formatUsd(price.precio_euro_bcv)}</span></span>
+              <span class="match-card-price tabular">${formatUsd(price.precio_usdt_efectivo)} USDT · <span style="font-family:var(--font-editorial);font-style:italic;color:var(--ink-on-light-dim);font-size:0.8rem;">Tasa BCV Euro ${formatUsd(price.precio_euro_bcv)}</span></span>
             </div>
           </article>
         `;

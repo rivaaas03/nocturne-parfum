@@ -64,13 +64,71 @@ function localRecommend(query, products) {
 }
 
 export function initAiAdvisor(elements, getCatalog, onInspectProduct) {
-  const { panel, messagesEl, form, input, promptChips } = elements;
-  if (!panel || !messagesEl || !form || !input) return;
+  const {
+    panel,
+    messagesEl,
+    form,
+    input,
+    promptChips,
+    promptsEl,
+    contextBarEl,
+    contextCheckboxEl,
+    contextLabelEl,
+    removeContextBtn,
+  } = elements;
+  if (!panel || !messagesEl || !form || !input) {
+    return { setContextProduct() {}, clearContextProduct() {}, getContextState: () => null };
+  }
 
-  function appendMessage(role, text, recs = []) {
+  let contextProduct = null;
+
+  function syncContextBar() {
+    if (!contextBarEl) return;
+    if (!contextProduct) {
+      contextBarEl.hidden = true;
+      if (contextCheckboxEl) contextCheckboxEl.checked = false;
+      if (promptsEl) promptsEl.hidden = false;
+      return;
+    }
+    if (contextLabelEl) {
+      contextLabelEl.textContent = `Incluir contexto de ${contextProduct.nombre}`;
+    }
+    if (removeContextBtn) {
+      removeContextBtn.setAttribute('aria-label', `Quitar contexto de ${contextProduct.nombre}`);
+    }
+    contextBarEl.hidden = false;
+    // Never show pre-made prompt chips when opening from a product detail modal
+    if (promptsEl) promptsEl.hidden = true;
+  }
+
+  function setContextProduct(product) {
+    contextProduct = product || null;
+    if (contextCheckboxEl) {
+      // Unchecked by default — user explicitly opts in
+      contextCheckboxEl.checked = false;
+    }
+    syncContextBar();
+  }
+
+  function clearContextProduct() {
+    contextProduct = null;
+    if (contextCheckboxEl) {
+      contextCheckboxEl.checked = false;
+    }
+    syncContextBar();
+  }
+
+  function appendMessage(role, text, recs = [], contextMeta = '') {
     const bubble = document.createElement('div');
     bubble.className = `ai-msg ${role}`;
     bubble.innerHTML = `<p>${escapeHtml(text)}</p>`;
+
+    if (contextMeta) {
+      const tag = document.createElement('small');
+      tag.className = 'ai-msg-context';
+      tag.textContent = contextMeta;
+      bubble.appendChild(tag);
+    }
 
     if (Array.isArray(recs) && recs.length > 0) {
       const list = document.createElement('div');
@@ -102,17 +160,28 @@ export function initAiAdvisor(elements, getCatalog, onInspectProduct) {
     return bubble;
   }
 
-  // Initial editorial greeting
+  // Initial editorial greeting (never sends any user query automatically)
   appendMessage(
     'bot',
-    'Bienvenido a Nocturne Parfum. Dime qué notas, ocasión o presupuesto tienes en mente y consultaré el catálogo en tiempo real para sugerirte las mejores piezas.'
+    'Bienvenido a Nocturne Parfum. Escribe qué notas, ocasión o presupuesto buscas y consultaré el catálogo para sugerirte las mejores piezas.'
   );
 
   async function askAdvisor(question) {
     const trimmed = question.trim();
     if (!trimmed) return;
 
-    appendMessage('user', trimmed);
+    const useContext = Boolean(contextProduct && contextCheckboxEl?.checked);
+    const contextSnapshot = useContext ? contextProduct : null;
+    const apiQuery = contextSnapshot
+      ? `${trimmed} [Contexto opcional del usuario: ${contextSnapshot.marca} — ${contextSnapshot.nombre}, familia ${contextSnapshot.familia}, notas: ${(contextSnapshot.notas_resumen || []).join(', ')}, precio $${contextSnapshot.precio_usdt_efectivo} USDT]`
+      : trimmed;
+
+    appendMessage(
+      'user',
+      trimmed,
+      [],
+      contextSnapshot ? `Con contexto: ${contextSnapshot.nombre}` : ''
+    );
     input.value = '';
     const loadingBubble = appendMessage('bot', 'Consultando el archivo olfativo…');
 
@@ -122,7 +191,7 @@ export function initAiAdvisor(elements, getCatalog, onInspectProduct) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          query: trimmed,
+          query: apiQuery,
           catalog: catalog.map((p) => ({
             id: p.id,
             marca: p.marca,
@@ -151,23 +220,37 @@ export function initAiAdvisor(elements, getCatalog, onInspectProduct) {
       appendMessage(
         'bot',
         data.reply || 'Aquí tienes mis recomendaciones del catálogo actual:',
-        recs.length ? recs : localRecommend(trimmed, catalog).recommendations
+        recs.length ? recs : localRecommend(apiQuery, catalog).recommendations
       );
     } catch {
       loadingBubble.remove();
-      const fallback = localRecommend(trimmed, catalog);
+      const fallback = localRecommend(apiQuery, catalog);
       appendMessage('bot', fallback.reply, fallback.recommendations);
     }
   }
+
+  removeContextBtn?.addEventListener('click', () => {
+    clearContextProduct();
+    input.focus();
+  });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     askAdvisor(input.value);
   });
 
-  promptChips.forEach((chip) => {
+  (promptChips || []).forEach((chip) => {
     chip.addEventListener('click', () => {
       askAdvisor(chip.dataset.prompt || chip.textContent || '');
     });
   });
+
+  return {
+    setContextProduct,
+    clearContextProduct,
+    getContextState: () =>
+      contextProduct
+        ? { id: contextProduct.id, nombre: contextProduct.nombre, enabled: Boolean(contextCheckboxEl?.checked) }
+        : null,
+  };
 }

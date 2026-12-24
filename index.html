@@ -14,7 +14,7 @@
 
   <link rel="stylesheet" href="styles/tokens.css?v=6" />
   <link rel="stylesheet" href="styles/base.css?v=7" />
-  <link rel="stylesheet" href="styles/components.css?v=9" />
+  <link rel="stylesheet" href="styles/components.css?v=13" />
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
@@ -28,7 +28,7 @@
         <span class="rates-sep" aria-hidden="true"></span>
         <span class="rates-item">Euro BCV <strong class="tabular" id="stripEuroRate">Bs. 1.015,76</strong></span>
         <span class="rates-sep is-hide-mobile" aria-hidden="true"></span>
-        <span class="rates-item is-hide-mobile"><strong class="tabular" id="stripTotalCount">383</strong> referencias</span>
+        <span class="rates-item is-hide-mobile"><strong class="tabular" id="stripTotalCount">—</strong> referencias</span>
         <span class="rates-sep is-hide-mobile" aria-hidden="true"></span>
         <span class="rates-item is-hide-mobile tabular" id="stripUpdatedAt">Actualizado hoy</span>
       </div>
@@ -70,14 +70,14 @@
     <!-- Double-Band Hero with Clean Diagonal Cut -->
     <section class="hero" id="inicio" data-nav-theme="dark">
       <div class="hero-left">
-        <span class="hero-kicker">Curaduría de perfumería árabe</span>
+        <span class="hero-kicker">Curaduría de perfumería</span>
         <h1 class="hero-title" aria-label="Follow the scent. Nocturne Parfum.">
           <span class="hero-line-mask"><span class="hero-line">FOLLOW</span></span>
           <span class="hero-line-mask"><span class="hero-line">THE SCENT.</span></span>
           <span class="hero-line-mask"><span class="hero-line">NOCTURNE</span></span>
           <span class="hero-line-mask"><span class="hero-line">PARFUM<span class="accent-dot">.</span></span></span>
         </h1>
-        <p class="hero-subtitle">Presencia que perdura. Fragancias seleccionadas por su estela real, con doble tarifa transparente en USDT/Efectivo y Ref. Euro BCV.</p>
+        <p class="hero-subtitle">Presencia que perdura. Fragancias seleccionadas por su estela real.</p>
         <div class="hero-ctas">
           <a href="#catalogo" class="btn btn-champagne">
             <span>Explorar catálogo</span>
@@ -89,8 +89,7 @@
           </button>
         </div>
         <div class="hero-footnote tabular">
-          <span><strong id="heroStatCount">383</strong> referencias activas</span>
-          <span>Factor reposición <strong id="heroStatFactor">1.08×</strong></span>
+          <span><strong id="heroStatCount">—</strong> referencias activas</span>
           <span>Pedidos por WhatsApp</span>
         </div>
       </div>
@@ -484,15 +483,23 @@
 
     <div class="ai-messages" id="aiMessages"></div>
 
-    <div class="ai-prompts" aria-label="Sugerencias rápidas">
+    <div class="ai-prompts" id="aiPrompts" aria-label="Sugerencias rápidas">
       <button type="button" class="ai-prompt-chip" data-prompt="Algo dulce con café o vainilla para la noche">Dulce nocturno</button>
       <button type="button" class="ai-prompt-chip" data-prompt="Perfume fresco para el calor y oficina">Fresco diario</button>
       <button type="button" class="ai-prompt-chip" data-prompt="Fragancia con oud o cuero de gran proyección">Oud y cuero</button>
       <button type="button" class="ai-prompt-chip" data-prompt="Mejor opción por debajo de $40 USDT">Menos de $40</button>
     </div>
 
+    <div class="ai-context-bar" id="aiContextBar" hidden>
+      <label class="ai-context-toggle" for="aiContextCheckbox">
+        <input type="checkbox" id="aiContextCheckbox" />
+        <span class="ai-context-label" id="aiContextLabel">Incluir contexto</span>
+      </label>
+      <button type="button" class="ai-context-remove" id="btnRemoveAiContext" aria-label="Quitar contexto del perfume">×</button>
+    </div>
+
     <form class="ai-form" id="aiForm">
-      <input type="text" id="aiInput" placeholder="Describe qué buscas…" autocomplete="off" aria-label="Pregunta al Asesor IA" enterkeyhint="send" />
+      <input type="text" id="aiInput" placeholder="Escribe tu pregunta…" autocomplete="off" aria-label="Pregunta al Asesor IA" enterkeyhint="send" />
       <button type="submit" class="ai-send">Enviar</button>
     </form>
   </section>
@@ -500,6 +507,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="src/app.js?v=12"></script>
+  <script type="module" src="src/app.js?v=14"></script>
 </body>
 </html>
