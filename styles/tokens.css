@@ -1,73 +1,84 @@
 /* ============================================================
-   NOCTURNE PARFUM — Design System Tokens
-   Boutique Editorial Perfumery · Charcoal & Desaturated Champagne
+   NOCTURNE PARFUM — Flagship Editorial Design Tokens
+   Obsidian (#0A0A0B) · Bone Alabaster (#EFECE6) · Champagne (#C6A87C)
+   Typography: Anton (display/UI) · Noto Serif Display Italic (editorial)
    ============================================================ */
 
 :root {
-  /* Palette */
-  --bg-obsidian: #0A0A0B;
-  --bg-surface: #141416;
-  --bg-elevated: #1A1A1D;
-  --bg-glass: rgba(10, 10, 11, 0.80);
-  --bg-glass-strong: rgba(14, 14, 16, 0.94);
+  /* Core Surfaces */
+  --obsidian: #0A0A0B;
+  --obsidian-deep: #050506;
+  --obsidian-elevated: #141416;
+  --obsidian-line: rgba(239, 236, 230, 0.16);
+  --obsidian-line-strong: rgba(239, 236, 230, 0.34);
 
-  /* Hairline Borders */
-  --border-subtle: rgba(255, 255, 255, 0.10);
-  --border-hover: rgba(255, 255, 255, 0.22);
-  --border-gold: rgba(198, 168, 124, 0.40);
+  --bone: #EFECE6;
+  --bone-soft: #E5E1D8;
+  --bone-card: #E9E5DC;
+  --bone-line: rgba(10, 10, 11, 0.18);
+  --bone-line-strong: #0A0A0B;
 
-  /* Typography Colors */
-  --text-primary: #F4F4F2;
-  --text-secondary: #A9A9B0;
-  --text-muted: #82828A;
-  --text-inverse: #0A0A0B;
+  /* Brand Accent */
+  --champagne: #C6A87C;
+  --champagne-bright: #D6BE99;
+  --champagne-ink: #8E6E3F; /* ≥4.5:1 legible accent when used on alabaster */
+  --champagne-tint: rgba(198, 168, 124, 0.14);
+  --champagne-border: rgba(198, 168, 124, 0.45);
 
-  /* Desaturated Champagne Accent (CTAs & active states only) */
-  --gold: #C6A87C;
-  --gold-soft: #D6BE99;
-  --gold-muted: rgba(198, 168, 124, 0.12);
+  /* Ink Colors (tinted from surface hue — high contrast ≥4.5:1) */
+  --ink-on-dark: #EFECE6;
+  --ink-on-dark-muted: #A6A299;
+  --ink-on-dark-dim: #8E8B84;
+
+  --ink-on-light: #0A0A0B;
+  --ink-on-light-muted: #4A4741;
+  --ink-on-light-dim: #5F5B54;
 
   /* Functional Semantic Accents */
-  --emerald: #52B788;
-  --emerald-dim: #40916C;
-  --emerald-bg: rgba(82, 183, 136, 0.10);
-  --emerald-border: rgba(82, 183, 136, 0.24);
+  --emerald: #3FA174;
+  --emerald-dark: #1F6B49;
+  --emerald-bg-dark: rgba(63, 161, 116, 0.14);
+  --emerald-border-dark: rgba(63, 161, 116, 0.34);
   --amber-alert: #CFA06A;
-  --amber-bg: rgba(207, 160, 106, 0.10);
+  --amber-bg-dark: rgba(207, 160, 106, 0.12);
 
-  /* Fonts */
-  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  /* Typography */
+  --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --font-editorial: 'Noto Serif Display', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Spacing & Layout */
-  --nav-height: 72px;
-  --container-max: 1380px;
-  --container-pad: clamp(0.9rem, 3.5vw, 3.25rem);
-  --radius-xs: 2px;
-  --radius-sm: 2px;
-  --radius-md: 4px;
+  /* Layout & Spacing */
+  --rates-height: 34px;
+  --nav-height: 70px;
+  --container-max: 1440px;
+  --container-pad: clamp(1rem, 4vw, 3.5rem);
   --radius-pill: 999px;
+  --radius-sharp: 0px;
+  --radius-xs: 2px;
 
-  /* Elevation (contained, low-blur editorial separation) */
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.72);
-  --shadow-drawer: -12px 0 40px rgba(0, 0, 0, 0.6);
-  --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.52);
+  /* Rule Weights */
+  --rule-thin: 1px;
+  --rule-solid: 2px;
 
-  /* Motion */
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Easing (Emil Kowalski / Impeccable expo.out curves) */
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Timing (asymmetric enter/exit) */
+  --t-press: 130ms;
   --t-fast: 180ms;
-  --t-med: 320ms;
-  --t-slow: 640ms;
+  --t-med: 280ms;
+  --t-drawer-in: 360ms;
+  --t-drawer-out: 220ms;
 
   /* Z-index Scale */
-  --z-grain: 900;
+  --z-sticky-bar: 300;
   --z-nav: 400;
-  --z-sticky-bar: 320;
+  --z-rates: 410;
   --z-fab: 460;
   --z-backdrop: 600;
   --z-drawer: 650;
   --z-modal: 700;
-  --z-toast: 800;
+  --z-toast: 900;
 }

@@ -2,342 +2,369 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#0A0A0B" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%230A0A0B'/%3E%3Crect x='3' y='3' width='58' height='58' rx='6' fill='none' stroke='%23C6A87C' stroke-width='2'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='26' fill='%23C6A87C'%3ENP%3C/text%3E%3C/svg%3E" />
-  <meta name="description" content="NOCTURNE PARFUM — Curaduría editorial de perfumería árabe y de autor. Presencia que perdura. Consulta precios en USDT/Efectivo y Ref. Euro BCV, Match Olfativo y pedidos directos por WhatsApp." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230A0A0B'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Impact,sans-serif' font-size='30' fill='%23C6A87C'%3ENP%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="NOCTURNE PARFUM — Curaduría editorial de perfumería árabe y de autor. Precios transparentes en USDT/Efectivo y Ref. Euro BCV, Match Olfativo y pedidos directos por WhatsApp." />
   <title>NOCTURNE PARFUM — Curaduría de Perfumería Árabe</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Noto+Serif+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles/tokens.css?v=5" />
-  <link rel="stylesheet" href="styles/base.css?v=5" />
-  <link rel="stylesheet" href="styles/components.css?v=7" />
+  <link rel="stylesheet" href="styles/tokens.css?v=6" />
+  <link rel="stylesheet" href="styles/base.css?v=7" />
+  <link rel="stylesheet" href="styles/components.css?v=9" />
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 </head>
 <body>
-  <!-- Exchange Rate Strip (normal flow above header — never overlaps logo) -->
+  <!-- Thin Top Rates Bar (#050506) -->
   <div class="rates-strip" id="ratesStrip" aria-label="Tasas de referencia del día">
     <div class="container rates-strip-inner">
       <div class="rates-items">
-        <span class="rates-item">USDT / Efectivo: <strong class="tabular" id="stripUsdtRate">Bs. 1.100,00</strong></span>
+        <span class="rates-item is-accent">USDT / Efectivo <strong class="tabular" id="stripUsdtRate">Bs. 1.100,00</strong></span>
         <span class="rates-sep" aria-hidden="true"></span>
-        <span class="rates-item">Euro BCV Ref.: <strong class="tabular" id="stripEuroRate">Bs. 1.015,76</strong></span>
-        <span class="rates-sep" aria-hidden="true"></span>
-        <span class="rates-item is-savings">Ahorro directo pagando en <strong>USDT / Efectivo</strong></span>
+        <span class="rates-item">Euro BCV <strong class="tabular" id="stripEuroRate">Bs. 1.015,76</strong></span>
+        <span class="rates-sep is-hide-mobile" aria-hidden="true"></span>
+        <span class="rates-item is-hide-mobile"><strong class="tabular" id="stripTotalCount">383</strong> referencias</span>
+        <span class="rates-sep is-hide-mobile" aria-hidden="true"></span>
+        <span class="rates-item is-hide-mobile tabular" id="stripUpdatedAt">Actualizado hoy</span>
       </div>
       <div class="rates-strip-right">
-        <span class="rates-item tabular" id="stripUpdatedAt">Catálogo curado · 100% originales</span>
         <button type="button" class="rates-close-btn" id="btnCloseRatesStrip" aria-label="Ocultar barra de tasas" title="Ocultar">×</button>
       </div>
     </div>
   </div>
 
-  <!-- Sticky Translucent Navbar -->
-  <header class="site-nav" id="siteNav">
+  <!-- Smart Contrast Sticky Navbar -->
+  <header class="site-nav" id="siteNav" data-theme="dark">
     <div class="nav-inner">
       <a href="#inicio" class="brand-mark" aria-label="NOCTURNE PARFUM Inicio">
-        NOCTURNE <span>Parfum</span>
+        <span>NOCTURNE</span><span class="brand-second">PARFUM</span><span class="accent-dot">.</span>
       </a>
 
       <nav class="nav-links" aria-label="Navegación principal">
         <a href="#catalogo" class="nav-link">Colección</a>
         <a href="#match-olfativo" class="nav-link">Match Olfativo</a>
-        <a href="#valores" class="nav-link">Curaduría</a>
-        <a href="https://wa.me/584244940653" target="_blank" rel="noopener" class="nav-link">WhatsApp</a>
+        <a href="#ritual" class="nav-link">Ritual</a>
       </nav>
 
       <div class="nav-actions">
-        <button type="button" class="icon-btn" id="btnOpenAdvisorNav" aria-label="Abrir Asesor IA">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+        <button type="button" class="nav-advisor-btn" id="btnOpenAdvisorNav" aria-label="Abrir Asesor IA">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
           <span>Asesor</span>
         </button>
-        <button type="button" class="icon-btn" id="btnOpenBag" aria-label="Abrir bolsa de compras">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          <span>Bolsa</span>
-          <span class="bag-badge" id="navBagCount">0</span>
+        <button type="button" class="nav-bag-btn" id="btnOpenBag" aria-label="Abrir bolsa de compras">
+          <span>Bolsa (<span class="nav-bag-count" id="navBagCount">0</span>)</span>
         </button>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- Visible ErrorBoundary fallback banner (hidden unless a runtime/render error occurs) -->
+    <!-- Visible ErrorBoundary fallback banner -->
     <div id="appErrorBoundary" class="error-boundary" role="alert" hidden></div>
-    <!-- Full-Screen Editorial Hero -->
-    <section class="hero" id="inicio">
-      <div class="hero-media" aria-hidden="true">
-        <img src="assets/hero-bg.jpg" alt="" />
-      </div>
-      <div class="hero-scrim" aria-hidden="true"></div>
 
-      <div class="container hero-content">
-        <div>
-          <span class="eyebrow">Edición de Autor · Alta Perfumería Árabe</span>
-          <h1 class="hero-title">
-            NOCTURNE
-            <span class="line-thin">Parfum</span>
-          </h1>
-          <p class="hero-subtitle">Curaduría de perfumería árabe · Presencia que perdura. Fragancias seleccionadas por su arquitectura de notas, estela real y relación valor excepcional.</p>
-          <div class="hero-ctas">
-            <a href="#catalogo" class="btn btn-primary">
-              Explorar catálogo
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </a>
-            <button type="button" class="btn btn-outline" id="btnHeroAdvisor">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
-              Hablar con el Asesor IA
-            </button>
-          </div>
+    <!-- Double-Band Hero with Clean Diagonal Cut -->
+    <section class="hero" id="inicio" data-nav-theme="dark">
+      <div class="hero-left">
+        <span class="hero-kicker">Curaduría de perfumería árabe</span>
+        <h1 class="hero-title" aria-label="Follow the scent. Nocturne Parfum.">
+          <span class="hero-line-mask"><span class="hero-line">FOLLOW</span></span>
+          <span class="hero-line-mask"><span class="hero-line">THE SCENT.</span></span>
+          <span class="hero-line-mask"><span class="hero-line">NOCTURNE</span></span>
+          <span class="hero-line-mask"><span class="hero-line">PARFUM<span class="accent-dot">.</span></span></span>
+        </h1>
+        <p class="hero-subtitle">Presencia que perdura. Fragancias seleccionadas por su estela real, con doble tarifa transparente en USDT/Efectivo y Ref. Euro BCV.</p>
+        <div class="hero-ctas">
+          <a href="#catalogo" class="btn btn-champagne">
+            <span>Explorar catálogo</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <button type="button" class="btn btn-outline-light" id="btnHeroAdvisor">
+            <span>Hablar con el Asesor IA</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
         </div>
-
-        <aside class="hero-meta-panel" aria-label="Resumen de la colección">
-          <div class="hero-meta-label">Índice Nocturne</div>
-          <p style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
-            Precios transparentes calculados con factor de reposición diario para pagos en Bs. y descuento directo en USDT/Efectivo.
-          </p>
-          <div class="hero-meta-grid">
-            <div>
-              <div class="hero-stat-num tabular" id="heroStatCount">—</div>
-              <div class="hero-stat-cap">Referencias activas</div>
-            </div>
-            <div>
-              <div class="hero-stat-num tabular" id="heroStatFactor">1.08×</div>
-              <div class="hero-stat-cap">Factor reposición</div>
-            </div>
-          </div>
-        </aside>
+        <div class="hero-footnote tabular">
+          <span><strong id="heroStatCount">383</strong> referencias activas</span>
+          <span>Factor reposición <strong id="heroStatFactor">1.08×</strong></span>
+          <span>Pedidos por WhatsApp</span>
+        </div>
       </div>
 
-      <a href="#catalogo" class="hero-scroll-cue" aria-label="Desplazarse al catálogo">
-        <span>Descubrir</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </a>
-    </section>
-
-    <!-- Minimal Editorial Pillars Band -->
-    <section class="pillars-band" id="valores">
-      <div class="container">
-        <div class="pillars-grid">
-          <div class="pillar-cell reveal">
-            <span class="pillar-index">01 / Autenticidad</span>
-            <h2 class="pillar-title">Curaduría &amp; Origen</h2>
-            <p class="pillar-desc">Casas árabes de culto como Lattafa, Armaf, Al Haramain, Rasasi y French Avenue verificadas directamente desde origen.</p>
-          </div>
-          <div class="pillar-cell reveal">
-            <span class="pillar-index">02 / Precio dual</span>
-            <h2 class="pillar-title">Tarifas Transparentes</h2>
-            <p class="pillar-desc">Doble referencia clara en cada frasco: precio especial en USDT/Efectivo y equivalente en Ref. Euro BCV con ahorro visible.</p>
-          </div>
-          <div class="pillar-cell reveal">
-            <span class="pillar-index">03 / Asesoría</span>
-            <h2 class="pillar-title">Match &amp; WhatsApp</h2>
-            <p class="pillar-desc">Encuentra tu firma en 3 pasos con el Match Olfativo o consulta al Asesor IA antes de cerrar tu pedido por WhatsApp.</p>
-          </div>
+      <div class="hero-right">
+        <div class="hero-bottle-wrap">
+          <img
+            src="assets/hero-bottle-alabaster.jpg"
+            alt="Frasco escultórico de ámbar ahumado Nocturne Parfum sobre alabastro"
+            class="hero-bottle-img"
+            id="heroBottleImg"
+            width="900"
+            height="1200"
+            decoding="sync"
+            fetchpriority="high"
+          />
         </div>
       </div>
     </section>
 
-    <!-- Catalog Section with Sticky Filter Bar -->
-    <section class="catalog-section" id="catalogo">
+    <!-- Catalog Band ("TRES CASAS, UNA FIRMA." — Bone Alabaster #EFECE6) -->
+    <section class="catalog-band" id="catalogo" data-nav-theme="light">
       <div class="container">
-        <div class="section-top reveal">
-          <div>
-            <span class="eyebrow">Archivo de Fragancias</span>
-            <h2 class="section-heading" style="margin-top: 0.7rem;">La <em>Colección</em></h2>
+        <div class="catalog-head">
+          <h2 class="catalog-heading">
+            TRES CASAS,<br />UNA FIRMA<span class="accent-dot">.</span>
+          </h2>
+          <div class="catalog-head-right">
+            <p class="catalog-lead">Archivo ordenado alfabéticamente por casa. Cada frasco sobre alabastro puro, con precio especial USDT y referencia BCV al día.</p>
+            <div class="catalog-count tabular" id="catalogCount">Cargando archivo…</div>
           </div>
-          <div class="catalog-count tabular" id="catalogCount">Cargando archivo…</div>
         </div>
       </div>
 
-      <!-- Sticky Filter Bar (single compact row on mobile + bottom-sheet; full bar on desktop) -->
-      <div class="filter-bar" id="filterBar" role="region" aria-label="Filtros del catálogo">
-        <div class="container filter-row">
-          <div class="filter-compact-bar">
-            <div class="search-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input type="search" id="searchInput" class="search-input" placeholder="Buscar perfume, casa o nota…" aria-label="Buscar fragancia" />
-            </div>
-            <button type="button" class="mobile-filter-btn" id="btnOpenFiltersSheet" aria-expanded="false" aria-controls="filtersSheet">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="7" x2="17" y1="12" y2="12"/><line x1="10" x2="14" y1="18" y2="18"/></svg>
-              <span>Filtros</span>
+      <!-- Sticky Minimalist Controls (Search + FILTRAR pill) -->
+      <div class="filter-bar" id="filterBar" role="region" aria-label="Búsqueda y filtros del catálogo">
+        <div class="container filter-bar-inner">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Buscar perfume o casa…"
+              aria-label="Buscar fragancia"
+              enterkeyhint="search"
+            />
+          </div>
+
+          <div class="filter-bar-actions">
+            <button type="button" class="filter-reset-inline" id="btnResetFilters" hidden>Limpiar</button>
+            <button
+              type="button"
+              class="filter-trigger-btn"
+              id="btnOpenFiltersSheet"
+              aria-expanded="false"
+              aria-controls="filtersSheet"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="7" x2="17" y1="12" y2="12"/><line x1="10" x2="14" y1="18" y2="18"/></svg>
+              <span>Filtrar</span>
               <span class="filter-count-badge tabular" id="mobileFilterCount" hidden>0</span>
             </button>
           </div>
-
-          <div class="filters-sheet-wrap" id="filtersSheet" role="dialog" aria-modal="true" aria-labelledby="filtersSheetTitle" aria-hidden="true">
-            <div class="filters-sheet-handle" aria-hidden="true"></div>
-            <div class="filters-sheet-head">
-              <h3 id="filtersSheetTitle">Filtros &amp; Orden</h3>
-              <button type="button" class="modal-close" style="position:static; width:32px; height:32px;" id="btnCloseFiltersSheet" aria-label="Cerrar filtros">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
-            </div>
-
-            <div class="filters-sheet-body">
-              <div class="sheet-group">
-                <span class="sheet-label">Familia olfativa</span>
-                <div class="chips-scroll" id="familyChips" role="group" aria-label="Familias olfativas"></div>
-              </div>
-
-              <div class="controls-row">
-                <div class="controls-left">
-                  <div class="sheet-field">
-                    <label class="sheet-label" for="genderSelect">Género</label>
-                    <select id="genderSelect" class="select-field" aria-label="Filtrar por género">
-                      <option value="Todos">Género: Todos</option>
-                      <option value="Masculino">Masculino</option>
-                      <option value="Femenino">Femenino</option>
-                      <option value="Unisex">Unisex</option>
-                    </select>
-                  </div>
-
-                  <div class="sheet-field">
-                    <label class="sheet-label" for="brandSelect">Marca</label>
-                    <select id="brandSelect" class="select-field" aria-label="Filtrar por marca">
-                      <option value="Todas">Marca: Todas</option>
-                    </select>
-                  </div>
-
-                  <div class="sheet-field sheet-field-range">
-                    <label class="sheet-label" for="priceRange">Precio máximo USDT</label>
-                    <div class="price-range-group">
-                      <span>Máx.</span>
-                      <input type="range" id="priceRange" min="20" max="100" step="1" value="100" aria-label="Precio máximo en USDT" />
-                      <strong class="tabular" id="priceRangeValue">$100</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="controls-right">
-                  <div class="sheet-field">
-                    <label class="sheet-label" for="sortSelect">Ordenar por</label>
-                    <select id="sortSelect" class="select-field" aria-label="Ordenar fragancias">
-                      <option value="featured">Orden: Destacados</option>
-                      <option value="price-asc">Menor precio USDT</option>
-                      <option value="price-desc">Mayor precio USDT</option>
-                      <option value="projection">Mayor proyección / notas</option>
-                    </select>
-                  </div>
-                  <button type="button" class="reset-link" id="btnResetFilters" hidden>Limpiar</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="filters-sheet-footer">
-              <button type="button" class="btn btn-outline" id="btnSheetClearFilters">Limpiar filtros</button>
-              <button type="button" class="btn btn-primary" id="btnSheetApplyFilters">Aplicar</button>
-            </div>
-          </div>
         </div>
       </div>
 
-      <!-- Product Grid -->
+      <!-- Brand-Grouped or Flat Product Listing -->
       <div class="container">
-        <div class="product-grid" id="productGrid" aria-live="polite">
+        <div class="catalog-listing" id="catalogListing" aria-live="polite">
           <!-- Skeleton loaders injected immediately while fetching public/catalog.json -->
         </div>
       </div>
     </section>
 
-    <!-- Technical-Editorial Brand / House Directory Index (1px dividers) -->
-    <section class="houses-section" id="indice-casas" aria-label="Índice de casas perfumistas">
-      <div class="container">
-        <div class="houses-head reveal">
-          <div>
-            <span class="eyebrow">Directorio</span>
-            <h2 class="section-heading" style="margin-top: 0.55rem;">Casas en <em>Archivo</em></h2>
-          </div>
-          <span class="mono-meta houses-meta" id="housesTotalLabel">— casas activas</span>
+    <!-- Narrative Ritual Band ("TU RITUAL EN CUATRO PASOS." — Obsidian #0A0A0B) -->
+    <section class="ritual-band" id="ritual" data-nav-theme="dark">
+      <div class="container ritual-grid">
+        <div class="ritual-sticky">
+          <h2 class="ritual-heading">
+            TU RITUAL<br />EN CUATRO<br />PASOS<span class="accent-dot">.</span>
+          </h2>
+          <p class="ritual-lead">Del primer acorde hasta tener el frasco en tus manos. Sin vueltas, sin letras pequeñas.</p>
         </div>
 
-        <div class="houses-table" id="housesIndexTable" role="list" aria-label="Principales casas del catálogo">
-          <!-- Populated dynamically from public/catalog.json -->
-        </div>
+        <ol class="ritual-steps">
+          <li class="ritual-step">
+            <span class="ritual-rule" aria-hidden="true"></span>
+            <span class="ritual-num tabular">01</span>
+            <div class="ritual-step-body">
+              <h3 class="ritual-step-title">Descubre tu estela</h3>
+              <p class="ritual-step-desc">Explora el archivo por casa, prueba el Match Olfativo de tres pasos o conversa directo con el Asesor IA para dar con tus notas exactas.</p>
+            </div>
+          </li>
+
+          <li class="ritual-step">
+            <span class="ritual-rule" aria-hidden="true"></span>
+            <span class="ritual-num tabular">02</span>
+            <div class="ritual-step-body">
+              <h3 class="ritual-step-title">Elige tu tasa</h3>
+              <p class="ritual-step-desc">Cada fragancia muestra su mejor precio en USDT/Efectivo junto al equivalente en Ref. Euro BCV con factor de reposición diario transparente.</p>
+            </div>
+          </li>
+
+          <li class="ritual-step">
+            <span class="ritual-rule" aria-hidden="true"></span>
+            <span class="ritual-num tabular">03</span>
+            <div class="ritual-step-body">
+              <h3 class="ritual-step-title">Paga y confirma</h3>
+              <p class="ritual-step-desc">Copia al instante los datos de Binance Pay o Pago Móvil (Bs.), agrega tu número de referencia (mín. 4 caracteres) o coordina en efectivo.</p>
+            </div>
+          </li>
+
+          <li class="ritual-step">
+            <span class="ritual-rule" aria-hidden="true"></span>
+            <span class="ritual-num tabular">04</span>
+            <div class="ritual-step-body">
+              <h3 class="ritual-step-title">Recibe en mano</h3>
+              <p class="ritual-step-desc">Envía el resumen listo a nuestro WhatsApp (+58 424-4940653) para validar disponibilidad y coordinar tu entrega o envío nacional.</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <!-- Interactive Olfactory Quiz / Match Olfativo -->
-    <section class="quiz-section" id="match-olfativo">
+    <!-- Atelier Band: Match Olfativo + Casas en Archivo (Bone Alabaster #EFECE6) -->
+    <section class="atelier-band" id="match-olfativo" data-nav-theme="light">
       <div class="container">
-        <div class="section-top reveal" style="margin-bottom: 2.5rem;">
-          <div>
-            <span class="eyebrow">Atelier de Recomendación</span>
-            <h2 class="section-heading" style="margin-top: 0.7rem;">Match <em>Olfativo</em></h2>
-          </div>
-          <p class="section-copy">Responde tres coordenadas esenciales y nuestro motor cruza familias, fijación y presupuesto para entregarte un Top 3 instantáneo del catálogo activo.</p>
+        <div class="atelier-head">
+          <h2 class="atelier-heading">MATCH OLFATIVO<span class="accent-dot">.</span></h2>
+          <p class="atelier-sub">Responde tres coordenadas y nuestro motor selecciona un Top 3 instantáneo dentro del catálogo activo.</p>
         </div>
 
-        <div class="quiz-shell reveal">
+        <div class="quiz-shell">
           <div class="quiz-visual">
-            <img src="assets/atelier.jpg" alt="Ingredientes nobles de perfumería árabe: oud, ámbar, azafrán y cuero" loading="lazy" />
-            <div class="quiz-visual-caption">
-              <div class="eyebrow" style="font-size:0.62rem;">Método de Curaduría</div>
-              <p>Combinamos ocasión de uso, perfil aromático dominante y rango en USDT para priorizar fragancias con estela real y disponibilidad inmediata.</p>
-            </div>
+            <img src="assets/atelier.jpg" alt="Ingredientes nobles de perfumería árabe: oud, ámbar, azafrán y cuero" loading="lazy" width="800" height="600" />
+            <p class="quiz-visual-caption">Cruzamos ocasión de uso, familia olfativa y presupuesto en USDT para priorizar fragancias con estela comprobada y disponibilidad inmediata.</p>
           </div>
 
           <div class="quiz-panel" id="quizPanel">
             <!-- Rendered dynamically by src/components/quiz.js -->
           </div>
         </div>
+
+        <div class="houses-block" id="indice-casas" aria-label="Índice de casas perfumistas">
+          <div class="houses-head">
+            <h3 class="houses-heading">CASAS EN ARCHIVO<span class="accent-dot">.</span></h3>
+            <span class="houses-meta tabular" id="housesTotalLabel">— casas activas</span>
+          </div>
+          <div class="houses-table" id="housesIndexTable" role="list" aria-label="Principales casas del catálogo">
+            <!-- Populated dynamically from public/catalog.json -->
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="site-footer">
+  <!-- Minimalist Footer (#0A0A0B) -->
+  <footer class="site-footer" data-nav-theme="dark">
     <div class="container">
-      <div class="footer-grid">
-        <div>
-          <div class="footer-brand">NOCTURNE</div>
-          <p class="section-copy" style="font-size: 0.85rem; max-width: 40ch;">
-            Curaduría independiente de perfumería árabe y de autor en Venezuela. Atención directa, envíos coordinados y total transparencia en tasas de cambio.
-          </p>
+      <div class="footer-top">
+        <div class="footer-wordmark">
+          NOCTURNE<br />PARFUM<span class="accent-dot">.</span>
         </div>
-        <div class="footer-col">
-          <h4>Explorar</h4>
-          <ul>
-            <li><a href="#catalogo">Catálogo completo</a></li>
-            <li><a href="#match-olfativo">Match Olfativo (3 pasos)</a></li>
-            <li><a href="#valores">Modelo de precios</a></li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h4>Atención Directa</h4>
-          <ul>
-            <li><a href="https://wa.me/584244940653" target="_blank" rel="noopener">WhatsApp: +58 424-4940653</a></li>
-            <li id="footerSyncInfo" style="color: var(--text-muted); font-size: 0.78rem;">Fuente sincronizada: rotmi-parfum.com</li>
-            <li style="color: var(--text-muted); font-size: 0.78rem;">Pagos: USDT Efectivo · Binance Pay · Pago Móvil (Bs.)</li>
-          </ul>
+
+        <div class="footer-links-grid">
+          <div class="footer-col">
+            <h4>Explorar</h4>
+            <ul>
+              <li><a href="#catalogo">Colección por casa</a></li>
+              <li><a href="#match-olfativo">Match Olfativo</a></li>
+              <li><a href="#ritual">Ritual de compra</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h4>Atención directa</h4>
+            <ul>
+              <li><a href="https://wa.me/584244940653" target="_blank" rel="noopener">WhatsApp +58 424-4940653</a></li>
+              <li id="footerSyncInfo">Fuente: rotmi-parfum.com</li>
+              <li>USDT Efectivo · Binance Pay · Pago Móvil</li>
+            </ul>
+          </div>
         </div>
       </div>
+
       <div class="footer-bottom">
         <span>© 2026 NOCTURNE PARFUM. Todos los derechos reservados.</span>
-        <span class="tabular" id="footerRatesLine">USDT: 1.100 · Euro BCV: 1.015,76 · Factor reposición: 1.0829</span>
+        <span class="tabular" id="footerRatesLine">USDT: 1.100,00 · Euro BCV: 1.015,76 · Factor reposición: 1.0829</span>
       </div>
     </div>
   </footer>
 
-  <!-- Shared Backdrop -->
+  <!-- Shared Backdrop (Filter Drawer & Quick View) -->
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+
+  <!-- Filter Drawer (Right Slide-over Desktop · Bottom-Sheet Mobile, collapsed by default) -->
+  <aside
+    class="filters-sheet-wrap"
+    id="filtersSheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="filtersSheetTitle"
+    aria-hidden="true"
+  >
+    <div class="filters-sheet-handle" aria-hidden="true"></div>
+    <div class="filters-sheet-head">
+      <h3 id="filtersSheetTitle">Filtrar &amp; Ordenar</h3>
+      <button type="button" class="close-icon-btn" id="btnCloseFiltersSheet" aria-label="Cerrar filtros">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="filters-sheet-body">
+      <div class="sheet-group">
+        <span class="sheet-label">Familia olfativa</span>
+        <div class="chips-wrap" id="familyChips" role="group" aria-label="Familias olfativas"></div>
+      </div>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="genderSelect">Género</label>
+        <select id="genderSelect" class="select-field" aria-label="Filtrar por género">
+          <option value="Todos">Todos</option>
+          <option value="Masculino">Masculino</option>
+          <option value="Femenino">Femenino</option>
+          <option value="Unisex">Unisex</option>
+        </select>
+      </div>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="brandSelect">Casa / Marca</label>
+        <select id="brandSelect" class="select-field" aria-label="Filtrar por marca">
+          <option value="Todas">Todas las casas</option>
+        </select>
+      </div>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="priceRange">Precio máximo USDT</label>
+        <div class="price-range-group">
+          <span>Máx.</span>
+          <input type="range" id="priceRange" min="20" max="550" step="5" value="550" aria-label="Precio máximo en USDT" />
+          <strong class="tabular" id="priceRangeValue">$550</strong>
+        </div>
+      </div>
+
+      <div class="sheet-field">
+        <label class="sheet-label" for="sortSelect">Ordenar catálogo</label>
+        <select id="sortSelect" class="select-field" aria-label="Ordenar fragancias">
+          <option value="featured">Por Casa (A–Z)</option>
+          <option value="price-asc">Menor precio USDT (vista plana)</option>
+          <option value="price-desc">Mayor precio USDT (vista plana)</option>
+          <option value="projection">Mayor proyección (vista plana)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filters-sheet-footer">
+      <button type="button" class="btn btn-outline-dark btn-sm" id="btnSheetClearFilters">Limpiar filtros</button>
+      <button type="button" class="btn btn-obsidian btn-sm" id="btnSheetApplyFilters">Aplicar</button>
+    </div>
+  </aside>
 
   <!-- Quick View Modal -->
   <div class="modal" id="quickViewModal" role="dialog" aria-modal="true" aria-labelledby="qvTitle" aria-hidden="true">
-    <button type="button" class="modal-close" id="btnCloseQuickView" aria-label="Cerrar vista rápida">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    <button type="button" class="close-icon-btn modal-close" id="btnCloseQuickView" aria-label="Cerrar vista rápida">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
     <div id="quickViewContent"></div>
   </div>
 
-  <!-- Slide-over Bag Drawer -->
-  <aside class="drawer" id="bagDrawer" role="dialog" aria-modal="true" aria-labelledby="bagTitle" aria-hidden="true">
+  <!-- Native <dialog> Side Bag Drawer -->
+  <dialog class="bag-dialog" id="bagDrawer" aria-labelledby="bagTitle">
     <div class="drawer-header">
-      <h2 class="drawer-title" id="bagTitle">Tu Bolsa</h2>
-      <button type="button" class="modal-close" style="position:static;" id="btnCloseBag" aria-label="Cerrar bolsa">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      <h2 class="drawer-title" id="bagTitle">Tu Bolsa<span class="accent-dot">.</span></h2>
+      <button type="button" class="close-icon-btn" id="btnCloseBag" aria-label="Cerrar bolsa">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>
 
@@ -385,8 +412,10 @@
           <input
             type="text"
             id="bagPaymentRef"
-            class="ref-input"
+            class="ref-input tabular"
             autocomplete="off"
+            autocapitalize="none"
+            autocorrect="off"
             inputmode="text"
             maxlength="64"
             placeholder="Ej. últimos dígitos u orden de pago"
@@ -432,14 +461,14 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .1 5.37.1 11.96c0 2.11.55 4.17 1.6 5.98L0 24l6.22-1.63a11.94 11.94 0 0 0 5.83 1.49h.01c6.59 0 11.96-5.37 11.96-11.96 0-3.19-1.24-6.19-3.5-8.42ZM12.06 21.84h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.69.97.99-3.6-.23-.37a9.89 9.89 0 0 1-1.52-5.29c0-5.46 4.44-9.9 9.91-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.47-4.44 9.91-9.95 9.88Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.87 1.21 3.07.15.2 2.09 3.19 5.06 4.47.71.31 1.26.49 1.69.63.71.23 1.35.2 1.86.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>
         <span id="btnCheckoutWaLabel">Pedir por WhatsApp</span>
       </button>
-      <button type="button" class="btn btn-ghost" style="padding: 0.35rem; font-size: 0.68rem;" id="btnClearBag">Vaciar bolsa</button>
+      <button type="button" class="btn btn-ghost-dark" id="btnClearBag">Vaciar bolsa</button>
     </div>
-  </aside>
+  </dialog>
 
   <!-- Floating AI Advisor Button & Panel -->
   <button type="button" class="ai-fab" id="aiFab" aria-label="Abrir Asesor Olfativo IA">
-    <span class="ai-dot" aria-hidden="true"></span>
-    <span>Asesor IA</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+    <span class="ai-fab-label">Asesor IA</span>
   </button>
 
   <section class="ai-panel" id="aiPanel" role="dialog" aria-label="Asesor Olfativo IA" aria-hidden="true">
@@ -448,8 +477,8 @@
         <span>Curador Inteligente</span>
         <h3>Asesor Nocturne</h3>
       </div>
-      <button type="button" class="modal-close" style="position:static; width:30px; height:30px;" id="btnCloseAi" aria-label="Cerrar Asesor IA">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      <button type="button" class="close-icon-btn" style="width:34px;height:34px;" id="btnCloseAi" aria-label="Cerrar Asesor IA">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>
 
@@ -463,7 +492,7 @@
     </div>
 
     <form class="ai-form" id="aiForm">
-      <input type="text" id="aiInput" placeholder="Describe qué buscas…" autocomplete="off" aria-label="Pregunta al Asesor IA" />
+      <input type="text" id="aiInput" placeholder="Describe qué buscas…" autocomplete="off" aria-label="Pregunta al Asesor IA" enterkeyhint="send" />
       <button type="submit" class="ai-send">Enviar</button>
     </form>
   </section>
@@ -471,6 +500,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="src/app.js?v=10"></script>
+  <script type="module" src="src/app.js?v=12"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* ============================================================
-   NOCTURNE PARFUM — Base Reset, Typography & Layout Primitives
+   NOCTURNE PARFUM — Base Reset, Typography & Pill Primitives
    ============================================================ */
 
 *,
@@ -12,41 +12,28 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--bg-obsidian);
-  color: var(--text-primary);
+  background-color: var(--obsidian);
+  color: var(--ink-on-dark);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
   overscroll-behavior-y: none;
 }
 
 body {
   min-height: 100vh;
-  font-family: var(--font-sans);
-  background-color: var(--bg-obsidian);
-  color: var(--text-primary);
-  line-height: 1.55;
-  overflow-x: hidden;
+  font-family: var(--font-ui);
+  background-color: var(--obsidian);
+  color: var(--ink-on-dark);
+  line-height: 1.5;
+  overflow-x: clip;
   overscroll-behavior-y: none;
-  position: relative;
 }
 
 body.no-scroll {
   overflow: hidden;
-}
-
-/* Subtle atmospheric film grain overlay */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: var(--z-grain);
-  opacity: 0.022;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 220px 220px;
 }
 
 img,
@@ -67,19 +54,24 @@ textarea {
   outline: none;
 }
 
-button {
-  cursor: pointer;
+button,
+a,
+[role="button"] {
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 a {
   color: inherit;
   text-decoration: none;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 
 ul,
@@ -87,37 +79,34 @@ ol {
   list-style: none;
 }
 
-/* Selection */
+/* Browser surfaces themed to flagship palette */
 ::selection {
-  background: rgba(198, 168, 124, 0.24);
-  color: var(--text-primary);
+  background: var(--champagne);
+  color: var(--obsidian);
 }
 
-/* Focus accessibility */
 :focus-visible {
-  outline: 1px solid var(--gold);
+  outline: 2px solid var(--champagne);
   outline-offset: 2px;
 }
 
-/* Subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-obsidian);
+  background: var(--obsidian);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 2px;
+  background: rgba(198, 168, 124, 0.35);
 }
 @media (hover: hover) and (pointer: fine) {
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.24);
+    background: var(--champagne);
   }
 }
 
-/* Container */
+/* Layout Container */
 .container {
   width: 100%;
   max-width: var(--container-max);
@@ -125,162 +114,215 @@ ol {
   padding-inline: var(--container-pad);
 }
 
-/* Tabular numbers helper for ALL prices & rates */
+/* Tabular numerals mandatory for prices, rates, counters & refs */
 .tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
-/* Technical-editorial mono metadata */
-.mono-meta {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Editorial Eyebrow / Label — restrained neutral stone */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  font-weight: 400;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.eyebrow::before {
-  content: "";
-  width: 20px;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.28);
-}
-
-/* Display Serif Typography */
-.display-title {
+/* Editorial Display & Serif Utility Classes */
+.font-display {
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 0.96;
-  color: var(--text-primary);
+  text-transform: uppercase;
+  line-height: 0.99;
+  letter-spacing: -0.01em;
 }
 
-.section-heading {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3.35rem);
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: 0.01em;
-  color: var(--text-primary);
-  text-wrap: balance;
-}
-
-.section-heading em {
+.font-editorial {
+  font-family: var(--font-editorial);
   font-style: italic;
-  color: var(--text-secondary);
+  font-weight: 500;
 }
 
-.section-copy {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  max-width: 58ch;
-  line-height: 1.65;
+.accent-dot {
+  color: var(--champagne);
 }
 
-/* Buttons */
+/* Pill Buttons (exact flagship spec: 999px radius, min-height 52px, padding 0 28px) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
-  padding: 0.85rem 1.6rem;
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  border-radius: var(--radius-xs);
-  transition: transform var(--t-fast) var(--ease-editorial),
-              background-color var(--t-med) var(--ease-editorial),
-              border-color var(--t-med) var(--ease-editorial),
-              color var(--t-med) var(--ease-editorial);
   white-space: nowrap;
+  border: var(--rule-solid) solid transparent;
+  transition:
+    transform var(--t-press) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
-.btn-primary {
-  background: var(--gold);
-  color: var(--text-inverse);
-  border: 1px solid var(--gold);
-  font-weight: 600;
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
 }
 
-.btn-outline {
-  background: rgba(20, 20, 22, 0.65);
-  color: var(--text-primary);
-  border: 1px solid var(--border-hover);
+.btn-champagne {
+  background-color: var(--champagne);
+  border-color: var(--champagne);
+  color: var(--obsidian);
 }
 
-.btn-ghost {
-  color: var(--text-secondary);
-  padding: 0.58rem 0.85rem;
+.btn-outline-light {
+  background-color: transparent;
+  border-color: var(--obsidian-line-strong);
+  color: var(--ink-on-dark);
+}
+
+.btn-obsidian {
+  background-color: var(--obsidian);
+  border-color: var(--obsidian);
+  color: var(--bone);
+}
+
+.btn-outline-dark {
+  background-color: transparent;
+  border-color: var(--bone-line-strong);
+  color: var(--obsidian);
 }
 
 .btn-whatsapp {
-  background: var(--emerald-dim);
-  color: #07160F;
-  border: 1px solid var(--emerald-dim);
-  font-weight: 600;
+  background-color: var(--emerald);
+  border-color: var(--emerald);
+  color: var(--obsidian-deep);
+}
+
+.btn-whatsapp:disabled,
+.btn-whatsapp[aria-disabled="true"] {
+  opacity: 0.65;
+  background-color: #20372D;
+  border-color: rgba(63, 161, 116, 0.45);
+  color: #CFE9DC;
+}
+
+.btn-ghost-dark {
+  min-height: 44px;
+  padding: 0 18px;
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--ink-on-dark-muted);
+  font-size: 0.8rem;
+}
+
+.btn-primary {
+  background-color: var(--champagne);
+  border-color: var(--champagne);
+  color: var(--obsidian);
+}
+
+.btn-outline {
+  background-color: transparent;
+  border-color: var(--obsidian);
+  color: var(--obsidian);
+}
+
+.modal .btn-outline,
+.bag-dialog .btn-outline,
+.hero .btn-outline,
+.ritual-band .btn-outline {
+  border-color: var(--obsidian-line-strong);
+  color: var(--bone);
+}
+
+.btn-ghost {
+  min-height: 44px;
+  padding: 0 18px;
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--ink-on-light-muted);
+}
+
+.btn-sm {
+  min-height: 42px;
+  padding: 0 20px;
+  font-size: 0.82rem;
 }
 
 .btn-full {
   width: 100%;
 }
 
+/* Hover strictly gated behind capability query */
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover {
-    background: var(--gold-soft);
-    border-color: var(--gold-soft);
-    transform: translateY(-1px);
+  .btn-primary:not(:disabled):hover {
+    background-color: var(--champagne-bright);
+    border-color: var(--champagne-bright);
   }
-  .btn-outline:hover {
-    border-color: var(--gold);
-    color: var(--gold-soft);
-    background: rgba(198, 168, 124, 0.08);
-    transform: translateY(-1px);
+  .btn-outline:not(:disabled):hover {
+    background-color: var(--obsidian);
+    border-color: var(--obsidian);
+    color: var(--bone);
   }
-  .btn-ghost:hover {
-    color: var(--text-primary);
+  .modal .btn-outline:not(:disabled):hover,
+  .bag-dialog .btn-outline:not(:disabled):hover {
+    background-color: var(--champagne);
+    border-color: var(--champagne);
+    color: var(--obsidian);
   }
-  .btn-whatsapp:hover {
-    background: var(--emerald);
-    border-color: var(--emerald);
-    transform: translateY(-1px);
+  .btn-ghost:not(:disabled):hover {
+    color: var(--obsidian);
+  }
+  .btn-champagne:not(:disabled):hover {
+    background-color: var(--champagne-bright);
+    border-color: var(--champagne-bright);
+  }
+  .btn-outline-light:not(:disabled):hover {
+    border-color: var(--champagne);
+    color: var(--champagne);
+  }
+  .btn-obsidian:not(:disabled):hover {
+    background-color: var(--champagne);
+    border-color: var(--champagne);
+    color: var(--obsidian);
+  }
+  .btn-outline-dark:not(:disabled):hover {
+    background-color: var(--obsidian);
+    border-color: var(--obsidian);
+    color: var(--bone);
+  }
+  .btn-whatsapp:not(:disabled):hover {
+    background-color: #4BB886;
+    border-color: #4BB886;
+  }
+  .btn-ghost-dark:not(:disabled):hover {
+    color: var(--bone);
   }
 }
 
-/* Reveal utility (fails open — content is always visible if JS fails) */
-.reveal {
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.6s var(--ease-editorial), transform 0.6s var(--ease-editorial);
-}
-html.js-anim .reveal {
-  opacity: 0;
-  transform: translateY(14px);
-}
-html.js-anim .reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
+/* Solid 2px Animated Horizontal Rule Primitive */
+.editorial-rule {
+  display: block;
+  width: 100%;
+  height: 2px;
+  background-color: currentColor;
+  transform-origin: left center;
 }
 
-/* Hidden utility */
+.editorial-rule-thin {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform-origin: left center;
+}
+
+/* Accessibility helper */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -290,7 +332,7 @@ html.js-anim .reveal.is-visible {
   white-space: nowrap;
 }
 
-/* Respect reduced motion */
+/* Respect reduced motion everywhere — keep state & opacity changes clear */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -300,32 +342,12 @@ html.js-anim .reveal.is-visible {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.08s !important;
   }
 }
 
-/* Keyframes */
-@keyframes shimmer {
+/* Loading Shimmer (flat editorial bone surface) */
+@keyframes boneShimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
-}
-
-@keyframes subtleZoom {
-  0% { transform: scale(1.02); }
-  50% { transform: scale(1.06); }
-  100% { transform: scale(1.02); }
-}
-
-@keyframes floatCue {
-  0%, 100% { transform: translateY(0); opacity: 0.65; }
-  50% { transform: translateY(6px); opacity: 1; }
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes spinSlow {
-  to { transform: rotate(360deg); }
 }

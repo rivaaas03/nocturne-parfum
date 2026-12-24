@@ -1,7 +1,9 @@
 /**
- * NOCTURNE PARFUM — Main Storefront Controller
- * Loads public/catalog.json, drives skeleton loaders, sticky filter bar,
- * editorial product cards, Quick View modal, Bag Drawer, Quiz & AI Advisor.
+ * NOCTURNE PARFUM — Flagship Storefront Controller
+ * Brand-grouped default catalog (alphabetical by house & fragrance),
+ * flat view when sorting by price/projection, smart-contrast sticky navbar,
+ * native <dialog> side bag drawer, bottom-sheet/slide-over filter drawer,
+ * and GSAP + ScrollTrigger editorial motion respecting prefers-reduced-motion.
  */
 
 import {
@@ -35,11 +37,11 @@ const state = {
     family: 'Todas',
     gender: 'Todos',
     brand: 'Todas',
-    maxPrice: 100,
+    maxPrice: 550,
     search: '',
     sort: 'featured',
   },
-  priceCap: 100,
+  priceCap: 550,
 };
 
 const dom = {
@@ -49,9 +51,11 @@ const dom = {
   siteNav: document.getElementById('siteNav'),
   stripUsdtRate: document.getElementById('stripUsdtRate'),
   stripEuroRate: document.getElementById('stripEuroRate'),
+  stripTotalCount: document.getElementById('stripTotalCount'),
   stripUpdatedAt: document.getElementById('stripUpdatedAt'),
   heroStatCount: document.getElementById('heroStatCount'),
   heroStatFactor: document.getElementById('heroStatFactor'),
+  heroBottleImg: document.getElementById('heroBottleImg'),
   footerRatesLine: document.getElementById('footerRatesLine'),
   footerSyncInfo: document.getElementById('footerSyncInfo'),
 
@@ -71,7 +75,7 @@ const dom = {
   priceRangeValue: document.getElementById('priceRangeValue'),
   sortSelect: document.getElementById('sortSelect'),
   btnResetFilters: document.getElementById('btnResetFilters'),
-  productGrid: document.getElementById('productGrid'),
+  catalogListing: document.getElementById('catalogListing'),
   housesIndexTable: document.getElementById('housesIndexTable'),
   housesTotalLabel: document.getElementById('housesTotalLabel'),
 
@@ -125,23 +129,229 @@ const bagElements = {
   clearBtn: dom.btnClearBag,
 };
 
+let isBagClosing = false;
+let ruleTriggers = [];
+
+/* ---------- Motion Helpers (fail-open, prefers-reduced-motion aware) ---------- */
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function getGsap() {
+  if (typeof window === 'undefined' || !window.gsap) return null;
+  if (prefersReducedMotion()) return null;
+  return window.gsap;
+}
+
+function getScrollTrigger() {
+  const gsap = getGsap();
+  if (!gsap || !window.ScrollTrigger) return null;
+  return window.ScrollTrigger;
+}
+
+function initGsapPlugins() {
+  const gsap = getGsap();
+  if (gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(window.ScrollTrigger);
+  }
+}
+
+/* ---------- Hero Choreography & Scroll Parallax ---------- */
+function animateHeroEntrance() {
+  const gsap = getGsap();
+  if (!gsap) return;
+
+  const lines = document.querySelectorAll('.hero-line');
+  const kicker = document.querySelector('.hero-kicker');
+  const subtitle = document.querySelector('.hero-subtitle');
+  const ctas = document.querySelector('.hero-ctas');
+  const footnote = document.querySelector('.hero-footnote');
+  const bottle = dom.heroBottleImg;
+
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+
+  if (kicker) {
+    tl.from(kicker, { opacity: 0, y: 8, duration: 0.45, clearProps: 'transform,opacity' }, 0);
+  }
+  if (lines.length) {
+    tl.from(
+      lines,
+      {
+        yPercent: 108,
+        duration: 0.72,
+        stagger: { amount: 0.18, from: 'start', ease: 'power2.out' },
+        clearProps: 'transform',
+      },
+      0.04
+    );
+  }
+  if (bottle) {
+    tl.from(
+      bottle,
+      { opacity: 0, scale: 1.06, duration: 0.9, clearProps: 'transform,opacity' },
+      0.08
+    );
+  }
+  if (subtitle) {
+    tl.from(subtitle, { opacity: 0, y: 12, duration: 0.52, clearProps: 'transform,opacity' }, 0.28);
+  }
+  if (ctas) {
+    tl.from(ctas, { opacity: 0, y: 10, duration: 0.48, clearProps: 'transform,opacity' }, 0.36);
+  }
+  if (footnote) {
+    tl.from(footnote, { opacity: 0, duration: 0.45, clearProps: 'opacity' }, 0.46);
+  }
+}
+
+function initScrollAnimations() {
+  const gsap = getGsap();
+  const ScrollTrigger = getScrollTrigger();
+  if (!gsap || !ScrollTrigger) return;
+
+  // Hero bottle parallax on scroll exit
+  if (dom.heroBottleImg) {
+    gsap.to(dom.heroBottleImg, {
+      yPercent: 9,
+      scale: 1.05,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '#inicio',
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true,
+      },
+    });
+  }
+
+  // Ritual 2px horizontal rule reveals
+  document.querySelectorAll('.ritual-rule').forEach((rule) => {
+    gsap.fromTo(
+      rule,
+      { scaleX: 0 },
+      {
+        scaleX: 1,
+        duration: 0.75,
+        ease: 'expo.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: rule.closest('.ritual-step') || rule,
+          start: 'top 86%',
+          once: true,
+        },
+      }
+    );
+  });
+
+  // Ritual step copy gentle settle
+  document.querySelectorAll('.ritual-step-body, .ritual-num').forEach((el) => {
+    gsap.from(el, {
+      opacity: 0,
+      y: 14,
+      duration: 0.6,
+      ease: 'expo.out',
+      clearProps: 'transform,opacity',
+      scrollTrigger: {
+        trigger: el.closest('.ritual-step') || el,
+        start: 'top 85%',
+        once: true,
+      },
+    });
+  });
+}
+
+function initCatalogScrollReveals() {
+  const gsap = getGsap();
+  const ScrollTrigger = getScrollTrigger();
+
+  // Clean previous dynamic catalog triggers before re-rendering
+  ruleTriggers.forEach((st) => st.kill());
+  ruleTriggers = [];
+
+  if (!gsap || !ScrollTrigger || !dom.catalogListing) return;
+
+  // Reveal brand group 2px rules from left (first 16 groups immediately / on scroll)
+  const rules = Array.from(dom.catalogListing.querySelectorAll('.brand-group-rule'));
+  rules.forEach((rule) => {
+    const rect = rule.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.96) return; // already visible on screen, keep settled
+    const tween = gsap.fromTo(
+      rule,
+      { scaleX: 0 },
+      {
+        scaleX: 1,
+        duration: 0.65,
+        ease: 'expo.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: rule,
+          start: 'top 90%',
+          once: true,
+        },
+      }
+    );
+    if (tween.scrollTrigger) ruleTriggers.push(tween.scrollTrigger);
+  });
+}
+
+/* ---------- Smart Contrast Navbar ---------- */
+function initSmartNavbar() {
+  if (!dom.siteNav) return;
+  const themedBands = Array.from(document.querySelectorAll('[data-nav-theme]'));
+  let ticking = false;
+
+  const updateTheme = () => {
+    ticking = false;
+    const navRect = dom.siteNav.getBoundingClientRect();
+    const probeY = navRect.bottom + 4;
+    let activeTheme = 'dark';
+
+    for (const band of themedBands) {
+      const r = band.getBoundingClientRect();
+      if (r.top <= probeY && r.bottom >= probeY) {
+        activeTheme = band.dataset.navTheme || 'dark';
+        break;
+      }
+    }
+
+    if (dom.siteNav.dataset.theme !== activeTheme) {
+      dom.siteNav.dataset.theme = activeTheme;
+    }
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateTheme);
+      }
+    },
+    { passive: true }
+  );
+  window.addEventListener('resize', updateTheme, { passive: true });
+  updateTheme();
+}
+
 /* ---------- Skeleton Loaders ---------- */
-function renderSkeletons(count = 6) {
-  dom.productGrid.innerHTML = Array.from({ length: count })
-    .map(
-      () => `
-      <div class="skeleton-card" aria-hidden="true">
-        <div class="skeleton-media skeleton-shimmer"></div>
-        <div class="skeleton-body">
-          <div class="skeleton-line short skeleton-shimmer"></div>
+function renderSkeletons(count = 8) {
+  if (!dom.catalogListing) return;
+  dom.catalogListing.innerHTML = `
+    <div class="product-grid" aria-hidden="true">
+      ${Array.from({ length: count })
+        .map(
+          () => `
+        <div class="skeleton-card">
+          <div class="skeleton-media skeleton-shimmer"></div>
           <div class="skeleton-line title skeleton-shimmer"></div>
-          <div class="skeleton-line mid skeleton-shimmer"></div>
+          <div class="skeleton-line notes skeleton-shimmer"></div>
           <div class="skeleton-line price skeleton-shimmer"></div>
+          <div class="skeleton-line btn skeleton-shimmer"></div>
         </div>
-      </div>
-    `
-    )
-    .join('');
+      `
+        )
+        .join('')}
+    </div>
+  `;
 }
 
 /* ---------- Meta Hydration ---------- */
@@ -152,6 +362,7 @@ function hydrateMeta(meta, count) {
 
   if (dom.stripUsdtRate) dom.stripUsdtRate.textContent = `Bs. ${formatRate(tasaUsdt)}`;
   if (dom.stripEuroRate) dom.stripEuroRate.textContent = `Bs. ${formatRate(tasaEuro)}`;
+  if (dom.stripTotalCount) dom.stripTotalCount.textContent = String(count);
   if (dom.heroStatCount) dom.heroStatCount.textContent = String(count);
   if (dom.heroStatFactor) dom.heroStatFactor.textContent = `${factor.toFixed(2)}×`;
   if (dom.footerRatesLine) {
@@ -174,6 +385,7 @@ function hydrateMeta(meta, count) {
 
 /* ---------- Filters Setup ---------- */
 function renderFamilyChips(familias) {
+  if (!dom.familyChips) return;
   dom.familyChips.innerHTML = familias
     .map(
       (fam) => `
@@ -196,10 +408,12 @@ function renderFamilyChips(familias) {
 }
 
 function populateBrands() {
+  if (!dom.brandSelect) return;
   const brands = [...new Set(state.products.map((p) => p.marca).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, 'es')
   );
-  dom.brandSelect.innerHTML = `<option value="Todas">Marca: Todas</option>` +
+  dom.brandSelect.innerHTML =
+    `<option value="Todas">Todas las casas</option>` +
     brands.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
 }
 
@@ -218,7 +432,7 @@ function renderHousesIndex() {
   });
 
   if (dom.housesTotalLabel) {
-    dom.housesTotalLabel.textContent = `${counts.size} casas · ${state.products.length} ref.`;
+    dom.housesTotalLabel.textContent = `${counts.size} casas · ${state.products.length} referencias`;
   }
 
   const topHouses = [...counts.entries()]
@@ -230,14 +444,15 @@ function renderHousesIndex() {
       const famEntries = [...(familiesByBrand.get(brand)?.entries() || [])].sort((a, b) => b[1] - a[1]);
       const dominantFam = famEntries[0]?.[0] || 'Curaduría';
       const indexStr = String(idx + 1).padStart(2, '0');
+      const refWord = count === 1 ? 'referencia' : 'referencias';
       return `
-        <button type="button" class="house-row" role="listitem" data-house="${escapeHtml(brand)}" aria-label="Filtrar catálogo por ${escapeHtml(brand)} (${count} referencias)">
+        <button type="button" class="house-row" role="listitem" data-house="${escapeHtml(brand)}" aria-label="Filtrar catálogo por ${escapeHtml(brand)} (${count} ${refWord})">
           <span class="house-idx tabular">${indexStr}</span>
           <span class="house-info">
             <span class="house-name">${escapeHtml(brand)}</span>
             <span class="house-fam">${escapeHtml(dominantFam)}</span>
           </span>
-          <span class="house-count tabular">${count} ref.</span>
+          <span class="house-count tabular">${count} ${refWord}</span>
           <span class="house-arrow" aria-hidden="true">→</span>
         </button>
       `;
@@ -248,15 +463,18 @@ function renderHousesIndex() {
     row.addEventListener('click', () => {
       const brand = row.dataset.house;
       state.filters.brand = brand;
+      state.filters.sort = 'featured';
       if (dom.brandSelect) dom.brandSelect.value = brand;
+      if (dom.sortSelect) dom.sortSelect.value = 'featured';
       renderProducts();
       const catalogEl = document.getElementById('catalogo');
-      if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (catalogEl) catalogEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     });
   });
 }
 
 function setupPriceRange() {
+  if (!dom.priceRange || !dom.priceRangeValue) return;
   const maxVal = Math.max(
     60,
     Math.ceil(Math.max(...state.products.map((p) => Number(p.precio_usdt_efectivo) || 0), 60) / 5) * 5
@@ -272,7 +490,7 @@ function getFilteredProducts() {
   const { family, gender, brand, maxPrice, search, sort } = state.filters;
   const q = search.trim().toLowerCase();
 
-  let list = state.products.filter((p) => {
+  const list = state.products.filter((p) => {
     if (family !== 'Todas') {
       const inPrimary = p.familia === family;
       const inSecondary = Array.isArray(p.familias_secundarias) && p.familias_secundarias.includes(family);
@@ -289,22 +507,25 @@ function getFilteredProducts() {
   });
 
   if (sort === 'price-asc') {
-    list = [...list].sort((a, b) => a.precio_usdt_efectivo - b.precio_usdt_efectivo);
-  } else if (sort === 'price-desc') {
-    list = [...list].sort((a, b) => b.precio_usdt_efectivo - a.precio_usdt_efectivo);
-  } else if (sort === 'projection') {
-    list = [...list].sort(
+    return [...list].sort((a, b) => a.precio_usdt_efectivo - b.precio_usdt_efectivo);
+  }
+  if (sort === 'price-desc') {
+    return [...list].sort((a, b) => b.precio_usdt_efectivo - a.precio_usdt_efectivo);
+  }
+  if (sort === 'projection') {
+    return [...list].sort(
       (a, b) =>
         (Number(b.proyeccion) || 0) - (Number(a.proyeccion) || 0) ||
         (Number(b.longevidad_horas) || 0) - (Number(a.longevidad_horas) || 0)
     );
-  } else {
-    list = [...list].sort(
-      (a, b) => Number(Boolean(b.destacado)) - Number(Boolean(a.destacado)) || (b.proyeccion || 0) - (a.proyeccion || 0)
-    );
   }
 
-  return list;
+  // Default: alphabetical by house (marca), then alphabetical by fragrance name
+  return [...list].sort(
+    (a, b) =>
+      String(a.marca || '').localeCompare(String(b.marca || ''), 'es') ||
+      String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')
+  );
 }
 
 function getActiveSheetFilterCount() {
@@ -342,21 +563,63 @@ function updateResetButton() {
   }
 }
 
-/* ---------- Product Card Rendering ---------- */
+/* ---------- Card Template (boxless on alabaster, zero .img-alt swap) ---------- */
+function buildProductCardHtml(p, showBrandLabel = false) {
+  const price = resolvePricing(p, state.meta);
+  const notesText = (p.notas_resumen || [])
+    .slice(0, 3)
+    .map((n) => escapeHtml(n))
+    .join(' · ');
+
+  return `
+    <article class="product-card" data-product-id="${escapeHtml(p.id)}">
+      <div class="card-media" data-inspect="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="Vista rápida de ${escapeHtml(p.nombre)}">
+        <img class="img-main" src="${escapeHtml(p.imagen || '')}" alt="${escapeHtml(p.nombre_completo || p.nombre)}" loading="lazy" />
+        ${p.ultimas_unidades ? '<span class="card-stock-tag">Últimas unds.</span>' : ''}
+      </div>
+
+      <div class="card-body">
+        ${showBrandLabel ? `<span class="card-brand-flat">${escapeHtml(p.marca)}</span>` : ''}
+        <h3 class="card-title" data-inspect="${escapeHtml(p.id)}">${escapeHtml(p.nombre)}</h3>
+        <div class="card-notes">${notesText || escapeHtml(p.familia || '')}</div>
+
+        <div class="card-price-row">
+          <div class="card-price-usdt tabular">
+            ${formatUsd(price.precio_usdt_efectivo)}<small>USDT</small>
+          </div>
+          <div class="card-price-bcv tabular">
+            Ref. BCV ${formatUsd(price.precio_euro_bcv)}
+          </div>
+        </div>
+
+        <button type="button" class="card-add-btn" data-add="${escapeHtml(p.id)}" aria-label="Agregar ${escapeHtml(p.nombre)} a la bolsa">
+          Agregar
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+/* ---------- Catalog Rendering (Brand-Grouped default vs Flat on Sort) ---------- */
 function renderProducts() {
+  if (!dom.catalogListing) return;
   updateResetButton();
   const filtered = getFilteredProducts();
-  dom.catalogCount.innerHTML = `<strong>${filtered.length}</strong> de ${state.products.length} fragancias`;
+  const isGrouped = state.filters.sort === 'featured';
+
+  if (dom.catalogCount) {
+    dom.catalogCount.innerHTML = `<strong>${filtered.length}</strong> de ${state.products.length} fragancias`;
+  }
   if (dom.btnSheetApplyFilters) {
     dom.btnSheetApplyFilters.textContent = `Aplicar (${filtered.length})`;
   }
 
   if (filtered.length === 0) {
-    dom.productGrid.innerHTML = `
+    dom.catalogListing.innerHTML = `
       <div class="empty-state">
         <h3>Sin coincidencias en este filtro</h3>
         <p>Ajusta el rango de precio, la familia olfativa o prueba con otra búsqueda.</p>
-        <button type="button" class="btn btn-outline" id="emptyResetBtn">Restablecer filtros</button>
+        <button type="button" class="btn btn-outline-dark btn-sm" id="emptyResetBtn">Restablecer filtros</button>
       </div>
     `;
     const btn = document.getElementById('emptyResetBtn');
@@ -364,63 +627,49 @@ function renderProducts() {
     return;
   }
 
-  dom.productGrid.innerHTML = filtered
-    .map((p) => {
-      const price = resolvePricing(p, state.meta);
-      const savings = price.ahorro_usdt;
-      const notesText = (p.notas_resumen || [])
-        .slice(0, 3)
-        .map((n) => escapeHtml(n))
-        .join('<span class="note-dot">·</span>');
+  if (isGrouped) {
+    const groups = new Map();
+    filtered.forEach((p) => {
+      const brand = (p.marca || 'Otras casas').trim();
+      if (!groups.has(brand)) groups.set(brand, []);
+      groups.get(brand).push(p);
+    });
 
-      return `
-        <article class="product-card" data-product-id="${escapeHtml(p.id)}">
-          <div class="card-media" data-inspect="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="Vista rápida de ${escapeHtml(p.nombre)}">
-            <img class="img-main" src="${escapeHtml(p.imagen || '')}" alt="${escapeHtml(p.nombre_completo || p.nombre)}" loading="lazy" />
-            <div class="card-media-vignette" aria-hidden="true"></div>
-            <div class="card-badges">
-              <span class="badge badge-family">${escapeHtml(p.familia)}</span>
-              ${p.ultimas_unidades ? '<span class="badge badge-stock">Últimas unds.</span>' : ''}
-            </div>
-            <div class="card-quick-overlay">
-              <span class="quick-view-pill">Vista rápida &amp; notas</span>
-            </div>
-          </div>
+    const sortedBrands = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'es'));
 
-          <div class="card-body">
-            <div class="card-meta-row">
-              <span class="card-brand">${escapeHtml(p.marca)}</span>
-              <span class="card-vol">${escapeHtml(p.volumen)}</span>
-            </div>
-
-            <h3 class="card-title" data-inspect="${escapeHtml(p.id)}">${escapeHtml(p.nombre)}</h3>
-
-            <div class="card-notes">${notesText}</div>
-
-            <div class="card-pricing">
-              <div class="price-block">
-                <div class="price-usdt tabular">
-                  ${formatUsd(price.precio_usdt_efectivo)} <small>USDT</small>
-                </div>
-                <div class="price-ref-row tabular">
-                  <span>BCV ${formatUsd(price.precio_euro_bcv)}</span>
-                  ${savings > 0 ? `<span class="savings-inline">-${formatUsd(savings)}</span>` : ''}
-                </div>
+    dom.catalogListing.innerHTML = sortedBrands
+      .map((brand) => {
+        const items = groups.get(brand);
+        const refLabel = items.length === 1 ? '1 referencia' : `${items.length} referencias`;
+        return `
+          <section class="brand-group" data-brand-group="${escapeHtml(brand)}" aria-label="${escapeHtml(brand)}">
+            <div>
+              <span class="brand-group-rule" aria-hidden="true"></span>
+              <div class="brand-group-head">
+                <h3 class="brand-group-title">${escapeHtml(brand)}</h3>
+                <span class="brand-group-count tabular">${refLabel}</span>
               </div>
-              <button type="button" class="card-add-btn" data-add="${escapeHtml(p.id)}" aria-label="Agregar ${escapeHtml(p.nombre)} a la bolsa">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-              </button>
             </div>
-          </div>
-        </article>
-      `;
-    })
-    .join('');
+            <div class="product-grid">
+              ${items.map((p) => buildProductCardHtml(p, false)).join('')}
+            </div>
+          </section>
+        `;
+      })
+      .join('');
+    dom.catalogListing.dataset.view = 'grouped';
+  } else {
+    dom.catalogListing.innerHTML = `
+      <div class="product-grid" id="productGrid">
+        ${filtered.map((p) => buildProductCardHtml(p, true)).join('')}
+      </div>
+    `;
+    dom.catalogListing.dataset.view = 'flat';
+  }
 
-  bindImageFallbacks(dom.productGrid);
-  animateCatalogStagger();
+  bindImageFallbacks(dom.catalogListing);
 
-  dom.productGrid.querySelectorAll('[data-inspect]').forEach((el) => {
+  dom.catalogListing.querySelectorAll('[data-inspect]').forEach((el) => {
     const handler = () => {
       const product = state.products.find((p) => p.id === el.dataset.inspect);
       if (product) openQuickView(product);
@@ -434,13 +683,15 @@ function renderProducts() {
     });
   });
 
-  dom.productGrid.querySelectorAll('[data-add]').forEach((btn) => {
+  dom.catalogListing.querySelectorAll('[data-add]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const product = state.products.find((p) => p.id === btn.dataset.add);
       if (product) addToBag(product);
     });
   });
+
+  initCatalogScrollReveals();
 }
 
 function resetFilters() {
@@ -452,115 +703,44 @@ function resetFilters() {
     search: '',
     sort: 'featured',
   };
-  dom.searchInput.value = '';
-  dom.genderSelect.value = 'Todos';
-  dom.brandSelect.value = 'Todas';
-  dom.priceRange.value = String(state.priceCap);
-  dom.priceRangeValue.textContent = `$${state.priceCap}`;
-  dom.sortSelect.value = 'featured';
-  dom.familyChips.querySelectorAll('.chip').forEach((c) => {
-    c.classList.toggle('is-active', c.dataset.family === 'Todas');
-  });
+  if (dom.searchInput) dom.searchInput.value = '';
+  if (dom.genderSelect) dom.genderSelect.value = 'Todos';
+  if (dom.brandSelect) dom.brandSelect.value = 'Todas';
+  if (dom.priceRange) dom.priceRange.value = String(state.priceCap);
+  if (dom.priceRangeValue) dom.priceRangeValue.textContent = `$${state.priceCap}`;
+  if (dom.sortSelect) dom.sortSelect.value = 'featured';
+  if (dom.familyChips) {
+    dom.familyChips.querySelectorAll('.chip').forEach((c) => {
+      c.classList.toggle('is-active', c.dataset.family === 'Todas');
+    });
+  }
   renderProducts();
 }
 
-/* ---------- Light GSAP Micro-Interactions (fail-open, no Lenis) ---------- */
-function getGsap() {
-  if (typeof window === 'undefined' || !window.gsap) return null;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
-  return window.gsap;
-}
-
-function initGsapFlag() {
-  if (getGsap()) {
-    document.documentElement.classList.add('has-gsap');
-  }
-}
-
-function animateHeroEntrance() {
-  const gsap = getGsap();
-  if (!gsap) return;
-  const targets = document.querySelectorAll('.hero-copy .eyebrow, .hero-title, .hero-subtitle, .hero-actions, .hero-meta-panel');
-  if (!targets.length) return;
-  gsap.fromTo(
-    targets,
-    { y: 16, opacity: 0 },
-    {
-      y: 0,
-      opacity: 1,
-      duration: 0.62,
-      stagger: 0.06,
-      ease: 'power2.out',
-      clearProps: 'transform,opacity',
-    }
-  );
-}
-
-function animateCatalogStagger() {
-  const gsap = getGsap();
-  if (!gsap || !dom.productGrid) return;
-  const cards = Array.from(dom.productGrid.querySelectorAll('.product-card')).slice(0, 12);
-  if (!cards.length) return;
-  gsap.killTweensOf(cards);
-  gsap.fromTo(
-    cards,
-    { y: 14, opacity: 0 },
-    {
-      y: 0,
-      opacity: 1,
-      duration: 0.42,
-      stagger: 0.032,
-      ease: 'power2.out',
-      clearProps: 'transform,opacity',
-    }
-  );
-}
-
-/* ---------- Overlay / Modal / Drawer Management ---------- */
+/* ---------- Overlay / Modal / Drawer / Native <dialog> Management ---------- */
 function syncBackdrop() {
-  const qvOpen = dom.quickViewModal.classList.contains('is-open');
-  const bagOpen = dom.bagDrawer.classList.contains('is-open');
+  const qvOpen = Boolean(dom.quickViewModal?.classList.contains('is-open'));
   const sheetOpen = Boolean(dom.filtersSheet?.classList.contains('is-open'));
-  const anyOpen = qvOpen || bagOpen || sheetOpen;
+  const anyOpen = qvOpen || sheetOpen;
 
-  dom.backdrop.classList.toggle('is-open', anyOpen);
-  dom.backdrop.setAttribute('aria-hidden', String(!anyOpen));
-  if (dom.filterBar) dom.filterBar.classList.toggle('is-sheet-open', sheetOpen);
-
-  // Keep mobile touch scroll unblocked for drawers/sheets; lock body only for centered modal or desktop overlay
-  const isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
-  const shouldLockBody = qvOpen || (bagOpen && !isMobile);
-  document.body.classList.toggle('no-scroll', shouldLockBody);
-
-  const gsap = getGsap();
-  if (gsap) {
-    gsap.killTweensOf(dom.backdrop);
-    if (anyOpen) {
-      gsap.to(dom.backdrop, { opacity: 1, duration: 0.24, ease: 'power2.out', pointerEvents: 'auto' });
-    } else {
-      gsap.to(dom.backdrop, { opacity: 0, duration: 0.2, ease: 'power2.in', pointerEvents: 'none' });
-    }
+  if (dom.backdrop) {
+    dom.backdrop.classList.toggle('is-open', anyOpen);
+    dom.backdrop.setAttribute('aria-hidden', String(!anyOpen));
   }
+
+  const isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+  document.body.classList.toggle('no-scroll', qvOpen || (sheetOpen && !isMobile));
 }
 
 function openFiltersSheet() {
   if (!dom.filtersSheet) return;
   closeQuickView();
-  closeBag();
+  if (dom.bagDrawer?.open) closeBag();
+
   dom.filtersSheet.classList.add('is-open');
   dom.filtersSheet.setAttribute('aria-hidden', 'false');
   dom.btnOpenFiltersSheet?.setAttribute('aria-expanded', 'true');
   syncBackdrop();
-
-  const gsap = getGsap();
-  if (gsap) {
-    gsap.killTweensOf(dom.filtersSheet);
-    gsap.fromTo(
-      dom.filtersSheet,
-      { y: '100%' },
-      { y: 0, duration: 0.32, ease: 'power3.out' }
-    );
-  }
 }
 
 function closeFiltersSheet() {
@@ -569,26 +749,11 @@ function closeFiltersSheet() {
   dom.filtersSheet.setAttribute('aria-hidden', 'true');
   dom.btnOpenFiltersSheet?.setAttribute('aria-expanded', 'false');
   syncBackdrop();
-
-  const gsap = getGsap();
-  if (gsap) {
-    gsap.killTweensOf(dom.filtersSheet);
-    gsap.to(dom.filtersSheet, {
-      y: '105%',
-      duration: 0.22,
-      ease: 'power2.in',
-      onComplete: () => {
-        if (!dom.filtersSheet.classList.contains('is-open')) {
-          gsap.set(dom.filtersSheet, { clearProps: 'transform' });
-        }
-      },
-    });
-  }
 }
 
 function openQuickView(product) {
   closeFiltersSheet();
-  closeBag();
+  if (dom.bagDrawer?.open) closeBag();
   renderQuickViewContent(dom.quickViewContent, product, state.meta, 'usdt', {
     onAdd: (p) => {
       addToBag(p);
@@ -599,79 +764,70 @@ function openQuickView(product) {
   dom.quickViewModal.classList.add('is-open');
   dom.quickViewModal.setAttribute('aria-hidden', 'false');
   syncBackdrop();
+}
+
+function closeQuickView() {
+  if (!dom.quickViewModal || !dom.quickViewModal.classList.contains('is-open')) return;
+  dom.quickViewModal.classList.remove('is-open');
+  dom.quickViewModal.setAttribute('aria-hidden', 'true');
+  syncBackdrop();
+}
+
+function openBag() {
+  if (!dom.bagDrawer || dom.bagDrawer.open) return;
+  closeFiltersSheet();
+  closeQuickView();
+  isBagClosing = false;
+
+  if (typeof dom.bagDrawer.showModal === 'function') {
+    dom.bagDrawer.showModal();
+  } else {
+    dom.bagDrawer.setAttribute('open', '');
+  }
 
   const gsap = getGsap();
   if (gsap) {
-    gsap.killTweensOf(dom.quickViewModal);
+    gsap.killTweensOf(dom.bagDrawer);
     gsap.fromTo(
-      dom.quickViewModal,
-      { opacity: 0, y: 12, scale: 0.985 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'power2.out', pointerEvents: 'auto' }
+      dom.bagDrawer,
+      { xPercent: 100 },
+      { xPercent: 0, duration: 0.36, ease: 'expo.out', clearProps: 'transform' }
     );
   }
 }
 
-function closeQuickView() {
-  if (!dom.quickViewModal.classList.contains('is-open')) return;
-  dom.quickViewModal.classList.remove('is-open');
-  dom.quickViewModal.setAttribute('aria-hidden', 'true');
-  syncBackdrop();
-
-  const gsap = getGsap();
-  if (gsap) {
-    gsap.killTweensOf(dom.quickViewModal);
-    gsap.to(dom.quickViewModal, { opacity: 0, y: 10, scale: 0.985, duration: 0.2, ease: 'power2.in', pointerEvents: 'none' });
-  }
-}
-
-function openBag() {
-  closeFiltersSheet();
-  closeQuickView();
-  dom.bagDrawer.classList.add('is-open');
-  dom.bagDrawer.setAttribute('aria-hidden', 'false');
-  syncBackdrop();
-
-  const gsap = getGsap();
-  if (gsap) {
-    gsap.killTweensOf(dom.bagDrawer);
-    gsap.to(dom.bagDrawer, { x: 0, duration: 0.34, ease: 'power3.out' });
-  }
-}
-
 function closeBag() {
-  if (!dom.bagDrawer.classList.contains('is-open')) return;
-  dom.bagDrawer.classList.remove('is-open');
-  dom.bagDrawer.setAttribute('aria-hidden', 'true');
-  syncBackdrop();
-
+  if (!dom.bagDrawer || !dom.bagDrawer.open || isBagClosing) return;
   const gsap = getGsap();
+
   if (gsap) {
+    isBagClosing = true;
     gsap.killTweensOf(dom.bagDrawer);
-    gsap.to(dom.bagDrawer, { x: '100%', duration: 0.24, ease: 'power2.in' });
+    gsap.to(dom.bagDrawer, {
+      xPercent: 102,
+      duration: 0.22,
+      ease: 'power2.in',
+      onComplete: () => {
+        if (typeof dom.bagDrawer.close === 'function') dom.bagDrawer.close();
+        else dom.bagDrawer.removeAttribute('open');
+        gsap.set(dom.bagDrawer, { clearProps: 'transform' });
+        isBagClosing = false;
+      },
+    });
+  } else {
+    if (typeof dom.bagDrawer.close === 'function') dom.bagDrawer.close();
+    else dom.bagDrawer.removeAttribute('open');
   }
 }
 
 function toggleAiPanel(forceOpen) {
+  if (!dom.aiPanel) return;
   const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !dom.aiPanel.classList.contains('is-open');
   dom.aiPanel.classList.toggle('is-open', shouldOpen);
   dom.aiPanel.setAttribute('aria-hidden', String(!shouldOpen));
 
-  const gsap = getGsap();
-  if (gsap) {
-    gsap.killTweensOf(dom.aiPanel);
-    if (shouldOpen) {
-      gsap.fromTo(
-        dom.aiPanel,
-        { opacity: 0, y: 16, scale: 0.97 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'power2.out', pointerEvents: 'auto' }
-      );
-    } else {
-      gsap.to(dom.aiPanel, { opacity: 0, y: 12, scale: 0.97, duration: 0.18, ease: 'power2.in', pointerEvents: 'none' });
-    }
-  }
-
   if (shouldOpen) {
-    setTimeout(() => dom.aiInput.focus(), 160);
+    setTimeout(() => dom.aiInput?.focus(), 140);
   }
 }
 
@@ -715,14 +871,6 @@ function addToBag(product) {
 
 /* ---------- Events ---------- */
 function bindEvents() {
-  // Navbar scroll blur (sticky positioning handles offset automatically)
-  const onScroll = () => {
-    const scrolled = window.scrollY > 36;
-    dom.siteNav.classList.toggle('is-scrolled', scrolled);
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
   if (dom.btnCloseRatesStrip && dom.ratesStrip) {
     dom.btnCloseRatesStrip.addEventListener('click', () => {
       dom.ratesStrip.hidden = true;
@@ -754,7 +902,7 @@ function bindEvents() {
   });
   dom.btnResetFilters?.addEventListener('click', resetFilters);
 
-  // Mobile Filter Bottom-Sheet
+  // Filter Drawer / Bottom-Sheet
   dom.btnOpenFiltersSheet?.addEventListener('click', openFiltersSheet);
   dom.btnCloseFiltersSheet?.addEventListener('click', closeFiltersSheet);
   dom.btnSheetApplyFilters?.addEventListener('click', closeFiltersSheet);
@@ -763,36 +911,38 @@ function bindEvents() {
     showToast('Filtros restablecidos');
   });
 
-  if (window.matchMedia) {
-    const desktopMq = window.matchMedia('(min-width: 769px)');
-    const onMqChange = (e) => {
-      if (e.matches && dom.filtersSheet) {
-        dom.filtersSheet.classList.remove('is-open');
-        dom.filtersSheet.setAttribute('aria-hidden', 'false');
-        dom.btnOpenFiltersSheet?.setAttribute('aria-expanded', 'false');
-        const gsap = getGsap();
-        if (gsap) gsap.set(dom.filtersSheet, { clearProps: 'transform' });
-        syncBackdrop();
-      }
-    };
-    if (desktopMq.addEventListener) desktopMq.addEventListener('change', onMqChange);
-  }
-
-  // Overlays
+  // Shared backdrop
   dom.backdrop?.addEventListener('click', () => {
     closeQuickView();
-    closeBag();
     closeFiltersSheet();
   });
   dom.btnCloseQuickView?.addEventListener('click', closeQuickView);
+
+  // Native <dialog> Bag Events
   dom.btnOpenBag?.addEventListener('click', openBag);
   dom.btnCloseBag?.addEventListener('click', closeBag);
+  dom.bagDrawer?.addEventListener('click', (e) => {
+    // Click outside dialog content box (on ::backdrop)
+    if (e.target === dom.bagDrawer) {
+      const rect = dom.bagDrawer.getBoundingClientRect();
+      const inside =
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom;
+      if (!inside) closeBag();
+    }
+  });
+  dom.bagDrawer?.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeBag();
+  });
 
   // AI Advisor
-  dom.aiFab.addEventListener('click', () => toggleAiPanel());
-  dom.btnCloseAi.addEventListener('click', () => toggleAiPanel(false));
-  dom.btnHeroAdvisor.addEventListener('click', () => toggleAiPanel(true));
-  dom.btnOpenAdvisorNav.addEventListener('click', () => toggleAiPanel(true));
+  dom.aiFab?.addEventListener('click', () => toggleAiPanel());
+  dom.btnCloseAi?.addEventListener('click', () => toggleAiPanel(false));
+  dom.btnHeroAdvisor?.addEventListener('click', () => toggleAiPanel(true));
+  dom.btnOpenAdvisorNav?.addEventListener('click', () => toggleAiPanel(true));
 
   // Payment method selector
   bagElements.paymentTabsEl?.addEventListener('click', (e) => {
@@ -836,36 +986,14 @@ function bindEvents() {
     showToast('Bolsa vaciada');
   });
 
-  // Escape key closes open panels
+  // Escape closes non-dialog overlays
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeQuickView();
-      closeBag();
       closeFiltersSheet();
       toggleAiPanel(false);
     }
   });
-
-  // Reveal on scroll observer (fail-open so sections never remain hidden)
-  if ('IntersectionObserver' in window) {
-    document.documentElement.classList.add('js-anim');
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08 }
-    );
-    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
-    // Safety fallback: ensure all reveal elements are visible shortly after load
-    setTimeout(() => {
-      document.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => el.classList.add('is-visible'));
-    }, 1200);
-  }
 }
 
 /* ---------- Visible ErrorBoundary ---------- */
@@ -879,8 +1007,8 @@ function showErrorBoundary(title, err) {
       <p>Ocurrió un fallo al renderizar la tienda. Puedes reintentar o continuar por WhatsApp (+58 424-4940653).</p>
       <pre>${escapeHtml(message)}</pre>
       <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" id="btnErrorRetry">Reintentar carga</button>
-        <a href="https://wa.me/584244940653" target="_blank" rel="noopener" class="btn btn-outline">Abrir WhatsApp</a>
+        <button type="button" class="btn btn-champagne btn-sm" id="btnErrorRetry">Reintentar carga</button>
+        <a href="https://wa.me/584244940653" target="_blank" rel="noopener" class="btn btn-outline-light btn-sm">Abrir WhatsApp</a>
       </div>
     `;
     const retryBtn = document.getElementById('btnErrorRetry');
@@ -929,12 +1057,11 @@ function runStepSafely(stepName, fn) {
 
 /* ---------- Bootstrap ---------- */
 async function init() {
-  initGsapFlag();
-  if (dom.filtersSheet && window.matchMedia && window.matchMedia('(min-width: 769px)').matches) {
-    dom.filtersSheet.setAttribute('aria-hidden', 'false');
-  }
+  runStepSafely('GSAP ScrollTrigger', () => initGsapPlugins());
+  runStepSafely('smart contrast navbar', () => initSmartNavbar());
   runStepSafely('animación hero', () => animateHeroEntrance());
-  runStepSafely('esqueleto de carga', () => renderSkeletons(6));
+  runStepSafely('animaciones de scroll', () => initScrollAnimations());
+  runStepSafely('esqueleto de carga', () => renderSkeletons(8));
   runStepSafely('eventos de navegación y filtros', () => bindEvents());
   runStepSafely('Asesor IA', () =>
     initAiAdvisor(
@@ -959,12 +1086,12 @@ async function init() {
   } catch (err) {
     const message = err?.message ? String(err.message) : String(err || 'Error desconocido');
     showErrorBoundary('No se pudo cargar el catálogo', err);
-    if (dom.productGrid) {
-      dom.productGrid.innerHTML = `
+    if (dom.catalogListing) {
+      dom.catalogListing.innerHTML = `
         <div class="empty-state">
           <h3>No se pudo cargar el catálogo</h3>
           <p>${escapeHtml(message)}</p>
-          <button type="button" class="btn btn-outline" onclick="location.reload()">Reintentar</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" onclick="location.reload()">Reintentar</button>
         </div>
       `;
     }
@@ -978,8 +1105,7 @@ async function init() {
       ? data.familias
       : ['Todas', 'Amaderados', 'Dulces/Gourmand', 'Frescos/Cítricos', 'Especiados', 'Cuero/Humo'];
 
-  // Brief editorial settle so skeleton shimmer renders cleanly without abrupt flash
-  await new Promise((r) => setTimeout(r, 180));
+  await new Promise((r) => setTimeout(r, 140));
 
   runStepSafely('tasas y metadatos', () => hydrateMeta(state.meta, state.products.length));
   runStepSafely('filtros de familia', () => renderFamilyChips(familias));
@@ -993,12 +1119,12 @@ async function init() {
     const message = err?.message ? String(err.message) : String(err || 'Error desconocido');
     showErrorBoundary('Error al renderizar las fragancias', err);
     if (dom.catalogCount) dom.catalogCount.textContent = 'Error al renderizar catálogo';
-    if (dom.productGrid) {
-      dom.productGrid.innerHTML = `
+    if (dom.catalogListing) {
+      dom.catalogListing.innerHTML = `
         <div class="empty-state">
           <h3>No se pudieron mostrar las fragancias</h3>
           <p>${escapeHtml(message)}</p>
-          <button type="button" class="btn btn-outline" onclick="location.reload()">Reintentar</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" onclick="location.reload()">Reintentar</button>
         </div>
       `;
     }

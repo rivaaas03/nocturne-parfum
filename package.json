@@ -3,5 +3,10 @@
   "version": "1.0.0",
   "description": "Tienda editorial de perfumería árabe y de autor - NOCTURNE PARFUM",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
+  },
+  "scripts": {}
 }
