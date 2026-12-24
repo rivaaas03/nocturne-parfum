@@ -18,7 +18,7 @@ function loadCatalogFallback() {
 }
 
 function isBodyMistOrSpray(p) {
-  const txt = `${p.nombre || ''} ${p.tipo || ''} ${p.categoria || ''}`.toLowerCase();
+  const txt = `${p.nombre || ''} ${p.tipo \vert{}\vert{} ''}${p.categoria || ''}`.toLowerCase();
   return /\b(body\s*mist|body\s*spray|hair\s*mist|bruma|splash)\b/.test(txt);
 }
 
@@ -80,7 +80,7 @@ function deterministicRecommend(query, catalog) {
   const scored = pool
     .map((p) => {
       let score = p.destacado ? 2 : 0;
-      const hay = `${p.nombre || ''} ${p.marca || ''} ${p.familia || ''} ${p.genero || ''} ${(p.notas_resumen || []).join(' ')} ${(p.ocasiones || []).join(' ')}`.toLowerCase();
+      const hay = `${p.nombre \vert{}\vert{} ''}${p.marca || ''} ${p.familia \vert{}\vert{} ''}${p.genero || ''} ${(p.notas_resumen \vert{}\vert{} []).join(' ')}${(p.ocasiones || []).join(' ')}`.toLowerCase();
 
       for (const w of tokens) {
         if (hay.includes(w)) score += 4;
@@ -195,62 +195,4 @@ export default async function handler(req, res) {
     const prompt = `Eres el Asesor Olfativo de NOCTURNE PARFUM, una boutique editorial de perfumería árabe y de autor.
 Analiza la consulta del cliente (ocasión, clima, notas, género y presupuesto) y recomienda EXACTAMENTE 3 perfumes que existan en el catálogo JSON.
 No inventes IDs ni perfumes fuera del catálogo. No recomiendes body mists si piden gran proyección, oud o cuero.
-Responde en español elegante, claro y conciso (máximo 2 oraciones) explicando por qué encajan.
-Devuelve SOLO JSON válido con este formato exacto: {"reply":"...","ids":["id1","id2","id3"]}.
-
-Consulta del cliente: "${query}"
-Catálogo: ${JSON.stringify(compact)}`;
-
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-    let lastError = null;
-
-    for (const model of models) {
-      try {
-        const apiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: {
-                responseMimeType: 'application/json',
-                temperature: 0.25,
-              },
-            }),
-          }
-        );
-
-        if (!apiRes.ok) {
-          const errText = await apiRes.text();
-          lastError = `${model} (${apiRes.status}): ${errText.slice(0, 180)}`;
-          console.error('Gemini API error:', lastError);
-          continue;
-        }
-
-        const data = await apiRes.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const parsed = JSON.parse(text);
-
-        if (parsed?.reply && Array.isArray(parsed?.ids)) {
-          return res.status(200).json({
-            reply: String(parsed.reply).trim(),
-            ids: sanitizeIds(parsed.ids, catalog, fallback.ids),
-          });
-        }
-      } catch (err) {
-        lastError = `${model} exception: ${err.message}`;
-        console.error('Gemini exception:', lastError);
-      }
-    }
-
-    if (lastError) {
-      console.error('Todos los modelos fallaron. Último error:', lastError);
-    }
-
-    return res.status(200).json(fallback);
-  } catch (err) {
-    console.error('Error en /api/recommend.js:', err);
-    return res.status(500).json({ error: 'Internal advisor error' });
-  }
-}
+Responde en español elegante, claro y conciso (máximo 2 oraciones) explicando por qué encajan
