@@ -40,8 +40,8 @@ function localRecommend(query, products) {
       if (q.includes('noche') && p.ocasiones?.includes('noche')) score += 6;
       if (q.includes('cita') && p.ocasiones?.includes('cita')) score += 6;
       if (q.includes('proyecc') || q.includes('fuerte') || q.includes('dura')) score += (p.proyeccion || 8) * 0.7;
-      if (q.includes('dama') || q.includes('mujer')) score += p.genero === 'Dama' ? 8 : p.genero === 'Unisex' ? 3 : -4;
-      if (q.includes('hombre') || q.includes('caballero')) score += p.genero === 'Caballero' ? 8 : p.genero === 'Unisex' ? 3 : -4;
+      if (q.includes('dama') || q.includes('mujer') || q.includes('femenin')) score += p.genero === 'Femenino' ? 8 : p.genero === 'Unisex' ? 3 : -4;
+      if (q.includes('hombre') || q.includes('caballero') || q.includes('masculin')) score += p.genero === 'Masculino' ? 8 : p.genero === 'Unisex' ? 3 : -4;
 
       if (maxPrice !== null) {
         score += p.precio_usdt_efectivo <= maxPrice ? 12 : -15;
