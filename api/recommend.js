@@ -17,9 +17,16 @@ function loadCatalogFallback() {
   }
 }
 
+function isBodyMistOrSpray(p) {
+  const txt = `${p.nombre || ''} ${p.tipo || ''} ${p.categoria || ''}`.toLowerCase();
+  return /\b(body\s*mist|body\s*spray|hair\s*mist|bruma|splash)\b/.test(txt);
+}
+
 function extractMaxPrice(query) {
   const q = String(query || '').toLowerCase();
-  const match = q.match(/(?:menos de|hasta|max(?:imo)?|tope|presupuesto(?:\s+de)?|usdt|usd|\$)\s*(\d{2,4})|(\d{2,4})\s*(?:usdt|usd|\$)/i);
+  const match = q.match(
+    /(?:menos de|hasta|max(?:imo)?|tope|presupuesto(?:\s+de)?|usdt|usd|\$)\s*(\d{2,4})|(\d{2,4})\s*(?:usdt|usd|\$)/i
+  );
   const raw = match?.[1] || match?.[2];
   return raw ? Number(raw) : null;
 }
@@ -42,22 +49,33 @@ function deterministicRecommend(query, catalog) {
   const q = String(query || '').toLowerCase();
   const maxPrice = extractMaxPrice(q);
   const matchedFamilies = detectFamilies(q);
-  const stopWords = new Set(['para', 'con', 'sin', 'que', 'una', 'uno', 'unos', 'unas', 'por', 'del', 'las', 'los', 'muy', 'algo', 'quiero', 'perfume', 'fragancia']);
+  const wantsStrongOrDark = /(oud|cuero|humo|tabaco|incienso|proyecci[oó]n|potente|intenso|noche)/.test(q);
+  const wantsMist = /(mist|bruma|splash|spray)/.test(q);
+
+  const stopWords = new Set([
+    'para', 'con', 'sin', 'que', 'una', 'uno', 'unos', 'unas',
+    'por', 'del', 'las', 'los', 'muy', 'algo', 'quiero', 'perfume', 'fragancia', 'gran',
+  ]);
 
   const tokens = q
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
     .filter((w) => w.length >= 3 && !stopWords.has(w));
 
-  const withinBudget =
-    maxPrice !== null
-      ? catalog.filter((p) => {
-          const price = Number(p.precio_usdt_efectivo);
-          return Number.isFinite(price) && price <= maxPrice;
-        })
-      : catalog;
+  let pool = catalog;
 
-  const pool = withinBudget.length >= 3 ? withinBudget : catalog;
+  if (wantsStrongOrDark && !wantsMist) {
+    const noMists = pool.filter((p) => !isBodyMistOrSpray(p));
+    if (noMists.length >= 3) pool = noMists;
+  }
+
+  if (maxPrice !== null) {
+    const withinBudget = pool.filter((p) => {
+      const price = Number(p.precio_usdt_efectivo);
+      return Number.isFinite(price) && price <= maxPrice;
+    });
+    if (withinBudget.length >= 3) pool = withinBudget;
+  }
 
   const scored = pool
     .map((p) => {
@@ -65,10 +83,12 @@ function deterministicRecommend(query, catalog) {
       const hay = `${p.nombre || ''} ${p.marca || ''} ${p.familia || ''} ${p.genero || ''} ${(p.notas_resumen || []).join(' ')} ${(p.ocasiones || []).join(' ')}`.toLowerCase();
 
       for (const w of tokens) {
-        if (hay.includes(w)) score += 3.5;
+        if (hay.includes(w)) score += 4;
       }
 
-      if (matchedFamilies.includes(p.familia)) score += 12;
+      if (matchedFamilies.includes(p.familia)) score += 10;
+      if (wantsStrongOrDark && isBodyMistOrSpray(p)) score -= 50;
+
       if (q.includes('noche') && Array.isArray(p.ocasiones) && p.ocasiones.includes('noche')) score += 6;
       if (q.includes('cita') && Array.isArray(p.ocasiones) && p.ocasiones.includes('cita')) score += 6;
       if ((q.includes('oficina') || q.includes('diario') || q.includes('calor')) && Array.isArray(p.ocasiones) && p.ocasiones.includes('dia')) score += 6;
@@ -151,8 +171,15 @@ export default async function handler(req, res) {
 
     const fallback = deterministicRecommend(query, catalog);
 
-    if (process.env.GEMINI_API_KEY) {
-      const compact = catalog.slice(0, 80).map((p) => ({
+    if (!process.env.GEMINI_API_KEY) {
+      console.warn('GEMINI_API_KEY no está definida en el entorno; usando fallback.');
+      return res.status(200).json(fallback);
+    }
+
+    const compact = catalog
+      .filter((p) => !isBodyMistOrSpray(p) || /(mist|bruma|splash|spray)/i.test(query))
+      .slice(0, 80)
+      .map((p) => ({
         id: String(p.id),
         marca: p.marca,
         nombre: p.nombre,
@@ -165,50 +192,60 @@ export default async function handler(req, res) {
         precio_bcv: p.precio_euro_bcv,
       }));
 
-      const prompt = `Eres el Asesor Olfativo de NOCTURNE PARFUM, una boutique editorial de perfumería árabe y de autor.
+    const prompt = `Eres el Asesor Olfativo de NOCTURNE PARFUM, una boutique editorial de perfumería árabe y de autor.
 Analiza la consulta del cliente (ocasión, clima, notas, género y presupuesto) y recomienda EXACTAMENTE 3 perfumes que existan en el catálogo JSON.
-No inventes IDs ni perfumes fuera del catálogo.
+No inventes IDs ni perfumes fuera del catálogo. No recomiendes body mists si piden gran proyección, oud o cuero.
 Responde en español elegante, claro y conciso (máximo 2 oraciones) explicando por qué encajan.
 Devuelve SOLO JSON válido con este formato exacto: {"reply":"...","ids":["id1","id2","id3"]}.
 
 Consulta del cliente: "${query}"
 Catálogo: ${JSON.stringify(compact)}`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    let lastError = null;
 
-      for (const model of models) {
-        try {
-          const apiRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: {
-                  responseMimeType: 'application/json',
-                  temperature: 0.25,
-                },
-              }),
-            }
-          );
-
-          if (!apiRes.ok) continue;
-
-          const data = await apiRes.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const parsed = JSON.parse(text);
-
-          if (parsed?.reply && Array.isArray(parsed?.ids)) {
-            return res.status(200).json({
-              reply: String(parsed.reply).trim(),
-              ids: sanitizeIds(parsed.ids, catalog, fallback.ids),
-            });
+    for (const model of models) {
+      try {
+        const apiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                temperature: 0.25,
+              },
+            }),
           }
-        } catch {
-          // Si falla un modelo, prueba el siguiente o cae al ranking determinista.
+        );
+
+        if (!apiRes.ok) {
+          const errText = await apiRes.text();
+          lastError = `${model} (${apiRes.status}): ${errText.slice(0, 180)}`;
+          console.error('Gemini API error:', lastError);
+          continue;
         }
+
+        const data = await apiRes.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = JSON.parse(text);
+
+        if (parsed?.reply && Array.isArray(parsed?.ids)) {
+          return res.status(200).json({
+            reply: String(parsed.reply).trim(),
+            ids: sanitizeIds(parsed.ids, catalog, fallback.ids),
+          });
+        }
+      } catch (err) {
+        lastError = `${model} exception: ${err.message}`;
+        console.error('Gemini exception:', lastError);
       }
+    }
+
+    if (lastError) {
+      console.error('Todos los modelos fallaron. Último error:', lastError);
     }
 
     return res.status(200).json(fallback);
