@@ -72,6 +72,8 @@ const dom = {
   sortSelect: document.getElementById('sortSelect'),
   btnResetFilters: document.getElementById('btnResetFilters'),
   productGrid: document.getElementById('productGrid'),
+  housesIndexTable: document.getElementById('housesIndexTable'),
+  housesTotalLabel: document.getElementById('housesTotalLabel'),
 
   backdrop: document.getElementById('backdrop'),
   quickViewModal: document.getElementById('quickViewModal'),
@@ -199,6 +201,59 @@ function populateBrands() {
   );
   dom.brandSelect.innerHTML = `<option value="Todas">Marca: Todas</option>` +
     brands.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+}
+
+function renderHousesIndex() {
+  if (!dom.housesIndexTable) return;
+  const counts = new Map();
+  const familiesByBrand = new Map();
+
+  state.products.forEach((p) => {
+    const brand = (p.marca || '').trim();
+    if (!brand) return;
+    counts.set(brand, (counts.get(brand) || 0) + 1);
+    if (!familiesByBrand.has(brand)) familiesByBrand.set(brand, new Map());
+    const famMap = familiesByBrand.get(brand);
+    if (p.familia) famMap.set(p.familia, (famMap.get(p.familia) || 0) + 1);
+  });
+
+  if (dom.housesTotalLabel) {
+    dom.housesTotalLabel.textContent = `${counts.size} casas · ${state.products.length} ref.`;
+  }
+
+  const topHouses = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+    .slice(0, 10);
+
+  dom.housesIndexTable.innerHTML = topHouses
+    .map(([brand, count], idx) => {
+      const famEntries = [...(familiesByBrand.get(brand)?.entries() || [])].sort((a, b) => b[1] - a[1]);
+      const dominantFam = famEntries[0]?.[0] || 'Curaduría';
+      const indexStr = String(idx + 1).padStart(2, '0');
+      return `
+        <button type="button" class="house-row" role="listitem" data-house="${escapeHtml(brand)}" aria-label="Filtrar catálogo por ${escapeHtml(brand)} (${count} referencias)">
+          <span class="house-idx tabular">${indexStr}</span>
+          <span class="house-info">
+            <span class="house-name">${escapeHtml(brand)}</span>
+            <span class="house-fam">${escapeHtml(dominantFam)}</span>
+          </span>
+          <span class="house-count tabular">${count} ref.</span>
+          <span class="house-arrow" aria-hidden="true">→</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  dom.housesIndexTable.querySelectorAll('[data-house]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const brand = row.dataset.house;
+      state.filters.brand = brand;
+      if (dom.brandSelect) dom.brandSelect.value = brand;
+      renderProducts();
+      const catalogEl = document.getElementById('catalogo');
+      if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
 }
 
 function setupPriceRange() {
@@ -929,6 +984,7 @@ async function init() {
   runStepSafely('tasas y metadatos', () => hydrateMeta(state.meta, state.products.length));
   runStepSafely('filtros de familia', () => renderFamilyChips(familias));
   runStepSafely('lista de marcas', () => populateBrands());
+  runStepSafely('directorio de casas', () => renderHousesIndex());
   runStepSafely('rango de precios', () => setupPriceRange());
 
   try {

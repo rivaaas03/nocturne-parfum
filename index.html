@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0A0A0B" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%230A0A0B'/%3E%3Crect x='3' y='3' width='58' height='58' rx='6' fill='none' stroke='%23C6A87C' stroke-width='2'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='26' fill='%23C6A87C'%3ENP%3C/text%3E%3C/svg%3E" />
   <meta name="description" content="NOCTURNE PARFUM — Curaduría editorial de perfumería árabe y de autor. Presencia que perdura. Consulta precios en USDT/Efectivo y Ref. Euro BCV, Match Olfativo y pedidos directos por WhatsApp." />
@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles/tokens.css?v=4" />
-  <link rel="stylesheet" href="styles/base.css?v=4" />
-  <link rel="stylesheet" href="styles/components.css?v=6" />
+  <link rel="stylesheet" href="styles/tokens.css?v=5" />
+  <link rel="stylesheet" href="styles/base.css?v=5" />
+  <link rel="stylesheet" href="styles/components.css?v=7" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 </head>
 <body>
@@ -122,19 +122,19 @@
       <div class="container">
         <div class="pillars-grid">
           <div class="pillar-cell reveal">
-            <span class="pillar-index">01</span>
-            <h2 class="pillar-title">Curaduría &amp; Autenticidad</h2>
+            <span class="pillar-index">01 / Autenticidad</span>
+            <h2 class="pillar-title">Curaduría &amp; Origen</h2>
             <p class="pillar-desc">Casas árabes de culto como Lattafa, Armaf, Al Haramain, Rasasi y French Avenue verificadas directamente desde origen.</p>
           </div>
           <div class="pillar-cell reveal">
-            <span class="pillar-index">02</span>
-            <h2 class="pillar-title">Precios sin Fricción</h2>
+            <span class="pillar-index">02 / Precio dual</span>
+            <h2 class="pillar-title">Tarifas Transparentes</h2>
             <p class="pillar-desc">Doble referencia clara en cada frasco: precio especial en USDT/Efectivo y equivalente en Ref. Euro BCV con ahorro visible.</p>
           </div>
           <div class="pillar-cell reveal">
-            <span class="pillar-index">03</span>
-            <h2 class="pillar-title">Asesoría Privada</h2>
-            <p class="pillar-desc">Encuentra tu firma en 3 pasos con nuestro Match Olfativo o conversa con el Asesor IA antes de cerrar tu pedido por WhatsApp.</p>
+            <span class="pillar-index">03 / Asesoría</span>
+            <h2 class="pillar-title">Match &amp; WhatsApp</h2>
+            <p class="pillar-desc">Encuentra tu firma en 3 pasos con el Match Olfativo o consulta al Asesor IA antes de cerrar tu pedido por WhatsApp.</p>
           </div>
         </div>
       </div>
@@ -238,6 +238,23 @@
       <div class="container">
         <div class="product-grid" id="productGrid" aria-live="polite">
           <!-- Skeleton loaders injected immediately while fetching public/catalog.json -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Technical-Editorial Brand / House Directory Index (1px dividers) -->
+    <section class="houses-section" id="indice-casas" aria-label="Índice de casas perfumistas">
+      <div class="container">
+        <div class="houses-head reveal">
+          <div>
+            <span class="eyebrow">Directorio</span>
+            <h2 class="section-heading" style="margin-top: 0.55rem;">Casas en <em>Archivo</em></h2>
+          </div>
+          <span class="mono-meta houses-meta" id="housesTotalLabel">— casas activas</span>
+        </div>
+
+        <div class="houses-table" id="housesIndexTable" role="list" aria-label="Principales casas del catálogo">
+          <!-- Populated dynamically from public/catalog.json -->
         </div>
       </div>
     </section>
@@ -454,6 +471,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="src/app.js?v=9"></script>
+  <script type="module" src="src/app.js?v=10"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
   position: relative;
   z-index: calc(var(--z-nav) + 1);
   background: #111113;
-  border-bottom: 1px solid rgba(39, 39, 42, 0.85);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -80,7 +80,7 @@
   transition: color var(--t-fast), border-color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .rates-close-btn:hover {
     color: var(--text-primary);
     border-color: var(--border-hover);
@@ -102,7 +102,7 @@
   -webkit-backdrop-filter: blur(14px);
   transition: background-color var(--t-med) var(--ease-editorial),
               border-color var(--t-med) var(--ease-editorial);
-  border-bottom: 1px solid rgba(39, 39, 42, 0.55);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .site-nav.is-scrolled {
@@ -139,11 +139,11 @@
 }
 
 .brand-mark span {
-  font-family: var(--font-sans);
-  font-size: 0.62rem;
-  letter-spacing: 0.28em;
-  color: var(--gold);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .nav-links {
@@ -219,13 +219,13 @@
   transition: transform var(--t-med) var(--ease-editorial);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .nav-link:hover {
     color: var(--text-primary);
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .nav-link:hover::after {
     transform: scaleX(1);
     transform-origin: left;
@@ -256,7 +256,7 @@
   transition: border-color var(--t-fast), background-color var(--t-fast), color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .icon-btn:hover {
     border-color: var(--gold);
     color: var(--gold-soft);
@@ -447,9 +447,10 @@
 
 .pillar-index {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--gold);
+  font-size: 0.64rem;
+  color: var(--text-muted);
   letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .pillar-title {
@@ -629,7 +630,7 @@
   transition: all var(--t-fast) var(--ease-editorial);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .chip:hover {
     border-color: var(--border-hover);
     color: var(--text-primary);
@@ -756,7 +757,7 @@
   transition: opacity var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .reset-link:hover {
     opacity: 1;
     text-decoration: underline;
@@ -766,9 +767,16 @@
 /* ---------- Product Grid & Editorial Cards ---------- */
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.15rem;
   align-items: stretch;
+}
+
+@media (max-width: 1279px) {
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
 }
 
 .product-card {
@@ -784,7 +792,7 @@
               transform var(--t-med) var(--ease-editorial);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .product-card:hover {
     border-color: var(--border-hover);
     transform: translateY(-2px);
@@ -837,7 +845,7 @@ img.is-img-broken {
   pointer-events: none;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .product-card:hover .card-media .img-main {
     transform: scale(1.03);
   }
@@ -908,7 +916,7 @@ img.is-img-broken {
   opacity: 1;
   transform: translateY(0);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .product-card:hover .card-quick-overlay {
     opacity: 1;
     transform: translateY(0);
@@ -930,7 +938,7 @@ img.is-img-broken {
   transition: border-color var(--t-fast), color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .quick-view-pill:hover {
     border-color: var(--gold);
     color: var(--gold-soft);
@@ -951,8 +959,9 @@ img.is-img-broken {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-muted);
   min-width: 0;
@@ -987,7 +996,7 @@ img.is-img-broken {
   transition: color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .card-title:hover {
     color: var(--gold-soft);
   }
@@ -1086,7 +1095,7 @@ img.is-img-broken {
   transition: all var(--t-fast) var(--ease-editorial);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .card-add-btn:hover {
     background: var(--gold);
     border-color: var(--gold);
@@ -1251,7 +1260,7 @@ img.is-img-broken {
   gap: 0.28rem;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .quiz-option:hover {
     border-color: var(--border-hover);
     background: var(--bg-elevated);
@@ -1300,7 +1309,7 @@ img.is-img-broken {
   transition: border-color var(--t-fast), transform var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .match-card:hover {
     border-color: var(--gold);
     transform: translateY(-2px);
@@ -1419,7 +1428,7 @@ img.is-img-broken {
   transition: border-color var(--t-fast), color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .modal-close:hover {
     border-color: var(--gold);
     color: var(--gold-soft);
@@ -1765,7 +1774,7 @@ img.is-img-broken {
   transition: color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .bag-remove:hover {
     color: #F87171;
   }
@@ -1796,7 +1805,7 @@ img.is-img-broken {
   transition: color var(--t-fast), background-color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .qty-stepper button:hover {
     background: var(--bg-elevated);
     color: var(--text-primary);
@@ -1881,7 +1890,7 @@ img.is-img-broken {
   transition: border-color var(--t-fast), background-color var(--t-fast), color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .payment-tab:hover {
     border-color: var(--border-hover);
     color: var(--text-primary);
@@ -1998,7 +2007,7 @@ img.is-img-broken {
   transition: border-color var(--t-fast), background-color var(--t-fast), color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .copy-btn:hover {
     border-color: var(--gold);
     color: var(--gold-soft);
@@ -2198,7 +2207,7 @@ img.is-img-broken {
 }
 
 .drawer-footer {
-  padding: 0.95rem 1.4rem 1.15rem;
+  padding: 0.95rem 1.4rem calc(1.15rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-obsidian);
   display: flex;
@@ -2284,8 +2293,8 @@ img.is-img-broken {
 /* ---------- Floating AI Advisor Chat ---------- */
 .ai-fab {
   position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
   z-index: var(--z-fab);
   display: inline-flex;
   align-items: center;
@@ -2303,7 +2312,7 @@ img.is-img-broken {
   transition: transform var(--t-fast), border-color var(--t-fast), background-color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .ai-fab:hover {
     transform: translateY(-2px);
     border-color: var(--gold-soft);
@@ -2419,7 +2428,7 @@ img.is-img-broken {
   transition: border-color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .ai-rec-item:hover {
     border-color: var(--gold);
   }
@@ -2472,7 +2481,7 @@ img.is-img-broken {
   gap: 0.4rem;
   overflow-x: auto;
   scrollbar-width: none;
-  border-top: 1px solid rgba(39, 39, 42, 0.55);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .ai-prompts::-webkit-scrollbar { display: none; }
@@ -2488,7 +2497,7 @@ img.is-img-broken {
   transition: border-color var(--t-fast), color var(--t-fast);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .ai-prompt-chip:hover {
     border-color: var(--gold);
     color: var(--gold-soft);
@@ -2565,7 +2574,7 @@ img.is-img-broken {
   color: var(--text-secondary);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .footer-col a:hover {
     color: var(--text-primary);
   }
@@ -3051,6 +3060,140 @@ img.is-img-broken {
     padding: 0.4rem 0.5rem;
     font-size: 0.6rem;
     letter-spacing: 0.06em;
+  }
+}
+
+
+/* ---------- Tactile Press Feedback (Touch & Mouse) ---------- */
+.chip:active,
+.payment-tab:active,
+.copy-btn:active,
+.card-add-btn:active,
+.mobile-filter-btn:active,
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+/* ---------- Technical-Editorial House Directory Index (1px dividers) ---------- */
+.houses-section {
+  padding-top: clamp(2.5rem, 5vw, 4rem);
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-obsidian);
+}
+
+.houses-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.6rem;
+}
+
+.houses-meta {
+  color: var(--text-muted);
+}
+
+.houses-table {
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.house-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  width: 100%;
+  color: var(--text-primary);
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.house-row:nth-child(odd) {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.house-row:active {
+  background: var(--bg-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .house-row:hover {
+    background: var(--bg-surface);
+  }
+  .house-row:hover .house-name {
+    color: var(--gold-soft);
+  }
+  .house-row:hover .house-arrow {
+    color: var(--gold);
+    transform: translateX(3px);
+  }
+}
+
+.house-idx {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.house-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.house-name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--t-fast);
+}
+
+.house-fam {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.house-count {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.house-arrow {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: transform var(--t-fast), color var(--t-fast);
+}
+
+@media (max-width: 720px) {
+  .houses-table {
+    grid-template-columns: 1fr;
+  }
+  .house-row:nth-child(odd) {
+    border-right: none;
+  }
+  .house-row {
+    padding: 0.82rem 0.25rem;
   }
 }
 
