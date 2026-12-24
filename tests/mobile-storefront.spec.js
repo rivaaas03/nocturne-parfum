@@ -411,4 +411,74 @@ test.describe('NOCTURNE PARFUM — Flagship Verification (390×844 & 1440×900)'
       errors.assertClean();
     });
   }
+
+  test('Protección en bolsa (<dialog>) y ocultamiento de agotados (in_stock: false)', async ({ page }) => {
+    const errors = trackErrors(page);
+
+    // Intercept catalog.json in browser only (real file untouched)
+    await page.route('**/public/catalog.json', async (route) => {
+      const res = await route.fetch();
+      const json = await res.json();
+      const products = json.productos;
+      // Pick two visible products to simulate out-of-stock and price change
+      const firstReal = products.find((p) => p.id === 'noc-264') || products[0]; // Lattafa Khamrah ($45)
+      const secondReal = products.find((p) => p.id === 'noc-242') || products[1]; // Lattafa Asad Bourbon ($48)
+      firstReal.in_stock = false;
+      firstReal.stock_status = 'out_of_stock';
+      secondReal.previous_price = secondReal.precio_usdt_efectivo;
+      secondReal.precio_usdt_efectivo = Number(secondReal.precio_usdt_efectivo) + 6;
+      secondReal.precio_euro_bcv = Math.round(secondReal.precio_usdt_efectivo * (1100 / 1015.76));
+      secondReal.ahorro_usdt = secondReal.precio_euro_bcv - secondReal.precio_usdt_efectivo;
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(json),
+      });
+    });
+
+    // Pre-seed bag with both items + original price snapshots before sync changed them
+    await page.addInitScript(() => {
+      localStorage.setItem('nocturne_parfum_bag_v1', JSON.stringify({ 'noc-264': 1, 'noc-242': 1 }));
+      localStorage.setItem(
+        'nocturne_parfum_bag_snapshots_v1',
+        JSON.stringify({
+          'noc-264': { precio_usdt_efectivo: 45, precio_euro_bcv: 49 },
+          'noc-242': { precio_usdt_efectivo: 48, precio_euro_bcv: 52 },
+        })
+      );
+    });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#catalogListing .product-card').first()).toBeVisible({ timeout: 15000 });
+
+    // Out-of-stock item must be hidden from catalog grid & counter decremented (365 -> 364)
+    expect(await page.locator('#heroStatCount').textContent()).toBe('364');
+    expect(await page.locator('#catalogListing .product-card[data-product-id="noc-264"]').count()).toBe(0);
+
+    // Open bag <dialog>: both warnings visible & WhatsApp blocked
+    await page.locator('#btnOpenBag').click();
+    await page.waitForTimeout(400);
+    await expect(page.locator('#bagIssuesBanner')).toBeVisible();
+    await expect(page.locator('.bag-item[data-id="noc-264"]')).toHaveClass(/is-out-of-stock/);
+    await expect(page.locator('.bag-item[data-id="noc-242"]')).toHaveClass(/is-price-changed/);
+    await expect(page.locator('#btnCheckoutWa')).toBeDisabled();
+    await expect(page.locator('#btnCheckoutWaLabel')).toHaveText('Revisa ítems agotados');
+
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '14-mobile-bag-protection-390x844.png'), fullPage: false });
+
+    // Remove out-of-stock item -> still blocked by unconfirmed price change
+    await page.locator('.bag-item[data-id="noc-264"] [data-remove="noc-264"]').click();
+    await expect(page.locator('#btnCheckoutWa')).toBeDisabled();
+    await expect(page.locator('#btnCheckoutWaLabel')).toHaveText('Confirma cambios de precio');
+
+    // Confirm new price -> WhatsApp unlocks!
+    await page.locator('[data-confirm-price="noc-242"]').click();
+    await expect(page.locator('#bagIssuesBanner')).toBeHidden();
+    await expect(page.locator('#btnCheckoutWa')).toBeEnabled();
+    await expect(page.locator('#btnCheckoutWaLabel')).toHaveText('Pedir por WhatsApp');
+
+    errors.assertClean();
+  });
 });

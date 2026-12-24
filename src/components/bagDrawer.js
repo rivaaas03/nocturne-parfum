@@ -319,7 +319,9 @@ export function updateCheckoutSummary(elements, items, meta, checkout = {}) {
     }
   }
 
-  const canSubmit = totals.totalQty > 0 && isRefValid;
+  const hasOutOfStock = items.some((it) => it.issue === 'out_of_stock');
+  const hasPriceChange = items.some((it) => it.issue === 'price_changed');
+  const canSubmit = totals.totalQty > 0 && isRefValid && !hasOutOfStock && !hasPriceChange;
   if (checkoutBtn) {
     checkoutBtn.disabled = !canSubmit;
     checkoutBtn.setAttribute('aria-disabled', String(!canSubmit));
@@ -327,6 +329,10 @@ export function updateCheckoutSummary(elements, items, meta, checkout = {}) {
   if (checkoutBtnLabelEl) {
     if (totals.totalQty === 0) {
       checkoutBtnLabelEl.textContent = 'Bolsa vacía';
+    } else if (hasOutOfStock) {
+      checkoutBtnLabelEl.textContent = 'Revisa ítems agotados';
+    } else if (hasPriceChange) {
+      checkoutBtnLabelEl.textContent = 'Confirma cambios de precio';
     } else if (!isRefValid) {
       checkoutBtnLabelEl.textContent = `Ingresa referencia (mín. ${MIN_PAYMENT_REF_LENGTH})`;
     } else {
@@ -338,6 +344,7 @@ export function updateCheckoutSummary(elements, items, meta, checkout = {}) {
 export function renderBagDrawer(elements, items, meta, checkout, handlers) {
   const {
     listEl,
+    issuesBannerEl,
     savingsTextEl,
     savingsValEl,
     savingsFillEl,
@@ -352,6 +359,48 @@ export function renderBagDrawer(elements, items, meta, checkout, handlers) {
   const totals = computeTotals(items, meta, checkout);
 
   if (navBadgeEl) navBadgeEl.textContent = String(totals.totalQty);
+
+  const outOfStockCount = items.filter((it) => it.issue === 'out_of_stock').length;
+  const priceChangedCount = items.filter((it) => it.issue === 'price_changed').length;
+
+  if (issuesBannerEl) {
+    if (outOfStockCount > 0 || priceChangedCount > 0) {
+      const parts = [];
+      if (outOfStockCount > 0) {
+        parts.push(
+          outOfStockCount === 1
+            ? '1 perfume está agotado'
+            : `${outOfStockCount} perfumes están agotados`
+        );
+      }
+      if (priceChangedCount > 0) {
+        parts.push(
+          priceChangedCount === 1
+            ? '1 perfume cambió de precio'
+            : `${priceChangedCount} perfumes cambiaron de precio`
+        );
+      }
+      issuesBannerEl.hidden = false;
+      issuesBannerEl.innerHTML = `
+        <div class="bag-issues-text">
+          <strong>Actualización de catálogo</strong>
+          <span>${escapeHtml(parts.join(' · '))}. Revisa tu bolsa antes de enviar a WhatsApp.</span>
+        </div>
+        ${
+          priceChangedCount > 0
+            ? `<button type="button" class="bag-confirm-all-btn" id="btnConfirmAllPrices">Confirmar ${priceChangedCount === 1 ? 'nuevo precio' : 'precios'}</button>`
+            : ''
+        }
+      `;
+      const confirmAllBtn = issuesBannerEl.querySelector('#btnConfirmAllPrices');
+      if (confirmAllBtn) {
+        confirmAllBtn.addEventListener('click', () => handlers?.onConfirmAllPrices?.());
+      }
+    } else {
+      issuesBannerEl.hidden = true;
+      issuesBannerEl.innerHTML = '';
+    }
+  }
 
   const pct = Math.min(100, Math.round((totals.totalSavings / SAVINGS_GOAL_USD) * 100));
   if (savingsFillEl) savingsFillEl.style.width = `${pct}%`;
@@ -398,13 +447,33 @@ export function renderBagDrawer(elements, items, meta, checkout, handlers) {
   }
 
   listEl.innerHTML = items
-    .map(({ product, qty }) => {
+    .map(({ product, qty, issue, previousPrice, currentPrice }) => {
       const price = resolvePricing(product, meta);
       const subUsdt = price.precio_usdt_efectivo * qty;
       const subEuro = price.precio_euro_bcv * qty;
       const itemSavings = price.ahorro_usdt * qty;
+
+      const isOut = issue === 'out_of_stock';
+      const isPriceChanged = issue === 'price_changed';
+      const statusClass = isOut ? ' is-out-of-stock' : isPriceChanged ? ' is-price-changed' : '';
+
+      const alertHtml = isOut
+        ? `
+          <div class="bag-item-alert is-danger">
+            <span>Agotado o no disponible actualmente. Quítalo para continuar.</span>
+          </div>
+        `
+        : isPriceChanged
+        ? `
+          <div class="bag-item-alert is-warn">
+            <span class="tabular">Precio actualizado: ${formatUsd(previousPrice)} → ${formatUsd(currentPrice)} USDT</span>
+            <button type="button" class="bag-confirm-btn" data-confirm-price="${escapeHtml(product.id)}">Confirmar</button>
+          </div>
+        `
+        : '';
+
       return `
-        <article class="bag-item" data-id="${escapeHtml(product.id)}">
+        <article class="bag-item${statusClass}" data-id="${escapeHtml(product.id)}" data-issue="${escapeHtml(issue || 'ok')}">
           <div class="bag-item-thumb">
             <img
               class="bag-item-img"
@@ -422,15 +491,17 @@ export function renderBagDrawer(elements, items, meta, checkout, handlers) {
               <button type="button" class="bag-remove" data-remove="${escapeHtml(product.id)}" aria-label="Eliminar ${escapeHtml(product.nombre)}">Quitar</button>
             </div>
 
+            ${alertHtml}
+
             <div class="bag-item-bottom">
               <div class="qty-stepper" aria-label="Cantidad">
                 <button type="button" data-dec="${escapeHtml(product.id)}" aria-label="Reducir cantidad">−</button>
                 <span class="tabular">${qty}</span>
-                <button type="button" data-inc="${escapeHtml(product.id)}" aria-label="Aumentar cantidad">+</button>
+                <button type="button" data-inc="${escapeHtml(product.id)}" aria-label="Aumentar cantidad"${isOut ? ' disabled' : ''}>+</button>
               </div>
               <div class="bag-item-prices tabular">
                 <strong>${formatUsd(subUsdt)} <span style="font-size:0.65rem;color:var(--text-muted);font-weight:400;">USDT</span></strong>
-                <small>BCV: ${formatUsd(subEuro)} · Ahorras ${formatUsd(itemSavings)}</small>
+                <small>Tasa BCV Euro ${formatUsd(subEuro)} · Ahorras ${formatUsd(itemSavings)}</small>
               </div>
             </div>
           </div>
@@ -449,5 +520,8 @@ export function renderBagDrawer(elements, items, meta, checkout, handlers) {
   });
   listEl.querySelectorAll('[data-remove]').forEach((btn) => {
     btn.addEventListener('click', () => handlers.onRemove(btn.dataset.remove));
+  });
+  listEl.querySelectorAll('[data-confirm-price]').forEach((btn) => {
+    btn.addEventListener('click', () => handlers?.onConfirmPrice?.(btn.dataset.confirmPrice));
   });
 }

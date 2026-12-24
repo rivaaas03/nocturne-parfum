@@ -8,5 +8,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12"
   },
-  "scripts": {}
+  "scripts": {
+    "sync:catalog": "node scripts/sync-catalog.mjs"
+  }
 }

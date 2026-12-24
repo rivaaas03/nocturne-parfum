@@ -24,10 +24,33 @@ import { renderBagDrawer, updateCheckoutSummary } from './components/bagDrawer.j
 import { initOlfactoryQuiz } from './components/quiz.js';
 import { initAiAdvisor } from './components/aiAdvisor.js';
 
+const BAG_SNAPSHOTS_KEY = 'nocturne_parfum_bag_snapshots_v1';
+
+function loadBagSnapshots() {
+  try {
+    const raw = localStorage.getItem(BAG_SNAPSHOTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveBagSnapshots(map) {
+  try {
+    localStorage.setItem(BAG_SNAPSHOTS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 const state = {
   meta: null,
+  allProducts: [],
   products: [],
   bag: loadBag(),
+  bagSnapshots: loadBagSnapshots(),
   checkout: {
     method: 'usdt_cash',
     reference: '',
@@ -104,6 +127,7 @@ const dom = {
 
 const bagElements = {
   listEl: document.getElementById('bagItemsList'),
+  issuesBannerEl: document.getElementById('bagIssuesBanner'),
   totalUsdtEl: document.getElementById('bagTotalUsdt'),
   totalEuroEl: document.getElementById('bagTotalEuro'),
   totalBsEl: document.getElementById('bagTotalBs'),
@@ -783,6 +807,7 @@ function openBag() {
   if (!dom.bagDrawer || dom.bagDrawer.open) return;
   closeFiltersSheet();
   closeQuickView();
+  syncBagUI();
   isBagClosing = false;
 
   if (typeof dom.bagDrawer.showModal === 'function') {
@@ -837,28 +862,99 @@ function toggleAiPanel(forceOpen) {
   }
 }
 
-/* ---------- Bag State Actions ---------- */
+/* ---------- Bag State Actions (with live stock & price change protection) ---------- */
+function snapshotProductPrice(product) {
+  const price = resolvePricing(product, state.meta);
+  return {
+    precio_usdt_efectivo: price.precio_usdt_efectivo,
+    precio_euro_bcv: price.precio_euro_bcv,
+  };
+}
+
 function getBagItems() {
-  return Object.entries(state.bag)
+  const lookup = state.allProducts.length ? state.allProducts : state.products;
+  let snapshotsDirty = false;
+
+  const items = Object.entries(state.bag)
     .map(([id, qty]) => {
-      const product = state.products.find((p) => p.id === id);
-      return product && qty > 0 ? { product, qty } : null;
+      if (qty <= 0) return null;
+      const product = lookup.find((p) => p.id === id);
+      if (!product) {
+        return {
+          product: { id, marca: 'Archivo', nombre: id, volumen: '', imagen: '', in_stock: false, precio_usdt_efectivo: 0, precio_euro_bcv: 0 },
+          qty,
+          issue: 'out_of_stock',
+          previousPrice: 0,
+          currentPrice: 0,
+        };
+      }
+
+      const current = snapshotProductPrice(product);
+      if (!state.bagSnapshots[id]) {
+        state.bagSnapshots[id] = current;
+        snapshotsDirty = true;
+      }
+      const snap = state.bagSnapshots[id];
+      const isOutOfStock = product.in_stock === false;
+      const priceChanged =
+        !isOutOfStock &&
+        (Number(snap.precio_usdt_efectivo) !== current.precio_usdt_efectivo ||
+          Number(snap.precio_euro_bcv) !== current.precio_euro_bcv);
+
+      return {
+        product,
+        qty,
+        issue: isOutOfStock ? 'out_of_stock' : priceChanged ? 'price_changed' : null,
+        previousPrice: Number(snap.precio_usdt_efectivo) || current.precio_usdt_efectivo,
+        currentPrice: current.precio_usdt_efectivo,
+      };
     })
     .filter(Boolean);
+
+  if (snapshotsDirty) saveBagSnapshots(state.bagSnapshots);
+  return items;
 }
 
 function syncBagUI() {
   renderBagDrawer(bagElements, getBagItems(), state.meta, state.checkout, {
     onChangeQty: (id, delta) => {
       const next = (state.bag[id] || 0) + delta;
-      if (next <= 0) delete state.bag[id];
-      else state.bag[id] = next;
+      if (next <= 0) {
+        delete state.bag[id];
+        delete state.bagSnapshots[id];
+        saveBagSnapshots(state.bagSnapshots);
+      } else {
+        state.bag[id] = next;
+      }
       saveBag(state.bag);
       syncBagUI();
     },
     onRemove: (id) => {
       delete state.bag[id];
+      delete state.bagSnapshots[id];
       saveBag(state.bag);
+      saveBagSnapshots(state.bagSnapshots);
+      syncBagUI();
+    },
+    onConfirmPrice: (id) => {
+      const lookup = state.allProducts.length ? state.allProducts : state.products;
+      const product = lookup.find((p) => p.id === id);
+      if (product) {
+        state.bagSnapshots[id] = snapshotProductPrice(product);
+        saveBagSnapshots(state.bagSnapshots);
+        showToast(`Precio confirmado: ${product.nombre}`);
+      }
+      syncBagUI();
+    },
+    onConfirmAllPrices: () => {
+      const items = getBagItems();
+      items.forEach((it) => {
+        if (it.issue === 'price_changed') {
+          state.bagSnapshots[it.product.id] = snapshotProductPrice(it.product);
+        }
+      });
+      saveBagSnapshots(state.bagSnapshots);
+      showToast('Nuevos precios confirmados');
       syncBagUI();
     },
     onChangeEuroRate: (rawRate) => {
@@ -870,7 +966,9 @@ function syncBagUI() {
 
 function addToBag(product) {
   state.bag[product.id] = (state.bag[product.id] || 0) + 1;
+  state.bagSnapshots[product.id] = snapshotProductPrice(product);
   saveBag(state.bag);
+  saveBagSnapshots(state.bagSnapshots);
   syncBagUI();
   showToast(`Agregado: ${product.marca} · ${product.nombre}`);
 }
@@ -983,6 +1081,14 @@ function bindEvents() {
       showToast('Tu bolsa está vacía');
       return;
     }
+    if (items.some((it) => it.issue === 'out_of_stock')) {
+      showToast('Quita los perfumes agotados antes de enviar por WhatsApp');
+      return;
+    }
+    if (items.some((it) => it.issue === 'price_changed')) {
+      showToast('Confirma los nuevos precios antes de enviar por WhatsApp');
+      return;
+    }
     const requiresRef = isPaymentReferenceRequired(state.checkout.method);
     const trimmedRef = String(state.checkout.reference || '').trim();
     if (requiresRef && trimmedRef.length < MIN_PAYMENT_REF_LENGTH) {
@@ -996,8 +1102,10 @@ function bindEvents() {
 
   dom.btnClearBag?.addEventListener('click', () => {
     state.bag = {};
+    state.bagSnapshots = {};
     state.checkout.reference = '';
     saveBag(state.bag);
+    saveBagSnapshots(state.bagSnapshots);
     syncBagUI();
     showToast('Bolsa vaciada');
   });
@@ -1084,6 +1192,12 @@ function hasRealProductPhoto(product) {
   return true;
 }
 
+function isCatalogProductVisible(product) {
+  if (!product) return false;
+  if (product.in_stock === false) return false;
+  return hasRealProductPhoto(product);
+}
+
 /* ---------- Bootstrap ---------- */
 async function init() {
   runStepSafely('GSAP ScrollTrigger', () => initGsapPlugins());
@@ -1134,7 +1248,8 @@ async function init() {
 
   const rawProducts = Array.isArray(data.productos) ? data.productos : [];
   state.meta = data.meta || {};
-  state.products = rawProducts.filter(hasRealProductPhoto);
+  state.allProducts = rawProducts;
+  state.products = rawProducts.filter(isCatalogProductVisible);
   const familias =
     Array.isArray(data.familias) && data.familias.length
       ? data.familias
