@@ -280,8 +280,6 @@ function renderProducts() {
     .map((p) => {
       const price = resolvePricing(p, state.meta);
       const savings = price.ahorro_usdt;
-      const fallback = escapeHtml(p.imagen_fallback || 'assets/perfume-oud.jpg');
-      const altImg = escapeHtml(p.imagen_alt || p.imagen);
       const notesText = (p.notas_resumen || [])
         .slice(0, 3)
         .map((n) => escapeHtml(n))
@@ -290,8 +288,7 @@ function renderProducts() {
       return `
         <article class="product-card" data-product-id="${escapeHtml(p.id)}">
           <div class="card-media" data-inspect="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="Vista rápida de ${escapeHtml(p.nombre)}">
-            <img class="img-main" src="${escapeHtml(p.imagen)}" data-fallback="${fallback}" alt="${escapeHtml(p.nombre_completo || p.nombre)}" loading="lazy" />
-            <img class="img-alt" src="${altImg}" data-fallback="${fallback}" alt="" loading="lazy" aria-hidden="true" />
+            <img class="img-main" src="${escapeHtml(p.imagen || '')}" alt="${escapeHtml(p.nombre_completo || p.nombre)}" loading="lazy" />
             <div class="card-media-vignette" aria-hidden="true"></div>
             <div class="card-badges">
               <span class="badge badge-family">${escapeHtml(p.familia)}</span>

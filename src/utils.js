@@ -76,31 +76,30 @@ export function computeSavings(product, meta) {
 }
 
 /**
- * Resilient multi-stage image error handler:
- * 1) Tries product-specific local fallback (data-fallback)
- * 2) Tries SAFE_LOCAL_FALLBACK (assets/perfume-oud.jpg)
- * 3) Hides broken img completely and reveals an editorial placeholder (never shows broken icon).
+ * Honest image error handler:
+ * Never substitutes generic/AI bottles for a real fragrance.
+ * On error, hides the broken img completely and reveals a minimal
+ * typographic placeholder on its container (no broken icon, no fake bottle).
  */
 export function bindImageFallbacks(rootEl) {
   if (!rootEl) return;
   rootEl.querySelectorAll('img').forEach((img) => {
     if (img.dataset.fbBound === '1') return;
     img.dataset.fbBound = '1';
-    img.addEventListener('error', () => {
-      const stage = Number(img.dataset.fbStage || '0');
-      const localFallback = img.dataset.fallback || SAFE_LOCAL_FALLBACK;
-      if (stage === 0 && img.getAttribute('src') !== localFallback) {
-        img.dataset.fbStage = '1';
-        img.src = localFallback;
-      } else if (stage < 2 && img.getAttribute('src') !== SAFE_LOCAL_FALLBACK) {
-        img.dataset.fbStage = '2';
-        img.src = SAFE_LOCAL_FALLBACK;
-      } else {
-        img.classList.add('is-img-broken');
-        const parent = img.parentElement;
-        if (parent) parent.classList.add('has-img-fallback');
-      }
-    });
+    const markBroken = () => {
+      img.classList.add('is-img-broken');
+      const parent = img.parentElement;
+      if (parent) parent.classList.add('has-img-fallback');
+    };
+    const src = (img.getAttribute('src') || '').trim();
+    if (!src) {
+      markBroken();
+      return;
+    }
+    img.addEventListener('error', markBroken, { once: true });
+    if (img.complete && img.naturalWidth === 0) {
+      markBroken();
+    }
   });
 }
 

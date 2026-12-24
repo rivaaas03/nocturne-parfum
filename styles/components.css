@@ -698,7 +698,7 @@
   position: relative;
   aspect-ratio: 4 / 5;
   width: 100%;
-  background: #101012;
+  background: #121215;
   overflow: hidden;
   cursor: pointer;
   flex-shrink: 0;
@@ -710,13 +710,9 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 0.65rem;
-  transition: transform 0.75s var(--ease-editorial), opacity 0.5s var(--ease-editorial);
-}
-
-.card-media img[src^="assets/"] {
-  object-fit: cover;
-  padding: 0;
+  object-position: center;
+  padding: 0.7rem;
+  transition: transform 0.55s var(--ease-editorial), opacity 0.35s var(--ease-editorial);
 }
 
 img.is-img-broken {
@@ -744,28 +740,16 @@ img.is-img-broken {
   pointer-events: none;
 }
 
-.card-media .img-alt {
-  opacity: 0;
-  transform: scale(1.06);
-}
-
 @media (hover: hover) {
   .product-card:hover .card-media .img-main {
-    transform: scale(1.07);
-  }
-}
-
-@media (hover: hover) {
-  .product-card:hover .card-media .img-alt {
-    opacity: 0.92;
-    transform: scale(1.02);
+    transform: scale(1.03);
   }
 }
 
 .card-media-vignette {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 10, 11, 0.36) 0%, transparent 28%, transparent 66%, rgba(10, 10, 11, 0.82) 100%);
+  background: linear-gradient(180deg, rgba(10, 10, 11, 0.14) 0%, transparent 20%, transparent 80%, rgba(10, 10, 11, 0.28) 100%);
   pointer-events: none;
   z-index: 2;
 }
@@ -1228,13 +1212,17 @@ img.is-img-broken {
 
 .match-card-img {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
+  background: #121215;
+  overflow: hidden;
 }
 
 .match-card-img img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  padding: 0.65rem;
 }
 
 .match-score {
@@ -1348,14 +1336,20 @@ img.is-img-broken {
 
 .modal-media {
   position: relative;
-  min-height: 440px;
-  background: #111113;
+  aspect-ratio: 4 / 5;
+  min-height: 360px;
+  background: #121215;
+  overflow: hidden;
 }
 
 .modal-media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  padding: 1.15rem;
 }
 
 .modal-body {
@@ -1608,11 +1602,28 @@ img.is-img-broken {
   min-width: 0;
 }
 
-.bag-item-img {
+.bag-item-thumb {
   width: 64px;
-  height: 84px;
-  object-fit: cover;
+  height: 80px;
+  background: #121215;
   border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.bag-item-thumb.has-img-fallback::after {
+  content: "NP";
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+}
+
+.bag-item-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 0.25rem;
 }
 
 .bag-item-info {
@@ -2317,10 +2328,28 @@ img.is-img-broken {
   }
 }
 
-.ai-rec-item img {
+.ai-rec-thumb {
   width: 42px;
   height: 52px;
-  object-fit: cover;
+  background: #121215;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.ai-rec-thumb.has-img-fallback::after {
+  content: "NP";
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+}
+
+.ai-rec-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 0.18rem;
 }
 
 .ai-rec-item strong {
@@ -2548,7 +2577,7 @@ img.is-img-broken {
     gap: 0.65rem;
   }
   .card-media img {
-    padding: 0.38rem;
+    padding: 0.45rem;
   }
   .card-badges {
     top: 0.45rem;

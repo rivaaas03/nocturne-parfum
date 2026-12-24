@@ -188,9 +188,9 @@ export function initOlfactoryQuiz(panelEl, getCatalog, onInspectProduct) {
           <article class="match-card" data-match-id="${escapeHtml(product.id)}" tabindex="0" role="button" aria-label="Ver detalle de ${escapeHtml(product.nombre)}">
             <div class="match-card-img">
               <img
-                src="${escapeHtml(product.imagen)}"
-                data-fallback="${escapeHtml(product.imagen_fallback || 'assets/perfume-oud.jpg')}"
+                src="${escapeHtml(product.imagen || '')}"
                 alt="${escapeHtml(product.nombre)}"
+                loading="lazy"
               />
               <span class="match-score tabular">${match}% MATCH</span>
             </div>

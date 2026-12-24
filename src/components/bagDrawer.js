@@ -402,16 +402,17 @@ export function renderBagDrawer(elements, items, meta, checkout, handlers) {
       const price = resolvePricing(product, meta);
       const subUsdt = price.precio_usdt_efectivo * qty;
       const subEuro = price.precio_euro_bcv * qty;
-      const fallbackImg = escapeHtml(product.imagen_fallback || 'assets/perfume-oud.jpg');
       const itemSavings = price.ahorro_usdt * qty;
       return `
         <article class="bag-item" data-id="${escapeHtml(product.id)}">
-          <img
-            class="bag-item-img"
-            src="${escapeHtml(product.imagen)}"
-            data-fallback="${fallbackImg}"
-            alt="${escapeHtml(product.nombre)}"
-          />
+          <div class="bag-item-thumb">
+            <img
+              class="bag-item-img"
+              src="${escapeHtml(product.imagen || '')}"
+              alt="${escapeHtml(product.nombre)}"
+              loading="lazy"
+            />
+          </div>
           <div class="bag-item-info">
             <div class="bag-item-top">
               <div class="bag-item-meta">

@@ -15,14 +15,11 @@ export function renderQuickViewContent(container, product, meta, selectedMethod 
   const corazonText = (piramide.corazon || []).join(' · ') || 'Especias nobles y corazón resinoso';
   const fondoText = (piramide.fondo || []).join(' · ') || 'Maderas, ámbar y almizcle';
 
-  const fallbackImg = escapeHtml(product.imagen_fallback || 'assets/perfume-oud.jpg');
-
   container.innerHTML = `
     <div class="modal-grid">
       <div class="modal-media">
         <img
-          src="${escapeHtml(product.imagen)}"
-          data-fallback="${fallbackImg}"
+          src="${escapeHtml(product.imagen || '')}"
           alt="${escapeHtml(product.nombre_completo || product.nombre)}"
         />
       </div>

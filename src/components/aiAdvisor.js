@@ -80,9 +80,10 @@ export function initAiAdvisor(elements, getCatalog, onInspectProduct) {
         btn.type = 'button';
         btn.className = 'ai-rec-item';
         const price = resolvePricing(p);
-        const fallback = escapeHtml(p.imagen_fallback || 'assets/perfume-oud.jpg');
         btn.innerHTML = `
-          <img src="${escapeHtml(p.imagen)}" data-fallback="${fallback}" alt="${escapeHtml(p.nombre)}" />
+          <div class="ai-rec-thumb">
+            <img src="${escapeHtml(p.imagen || '')}" alt="${escapeHtml(p.nombre)}" loading="lazy" />
+          </div>
           <div>
             <strong>${escapeHtml(p.marca)} · ${escapeHtml(p.nombre)}</strong>
             <small>${escapeHtml((p.notas_resumen || []).slice(0, 2).join(', ') || p.familia)}</small>
