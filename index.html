@@ -14,7 +14,7 @@
 
   <link rel="stylesheet" href="styles/tokens.css?v=4" />
   <link rel="stylesheet" href="styles/base.css?v=4" />
-  <link rel="stylesheet" href="styles/components.css?v=5" />
+  <link rel="stylesheet" href="styles/components.css?v=6" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 </head>
 <body>
@@ -152,44 +152,83 @@
         </div>
       </div>
 
-      <!-- Sticky Filter Bar -->
+      <!-- Sticky Filter Bar (single compact row on mobile + bottom-sheet; full bar on desktop) -->
       <div class="filter-bar" id="filterBar" role="region" aria-label="Filtros del catálogo">
         <div class="container filter-row">
-          <div class="chips-scroll" id="familyChips" role="group" aria-label="Familias olfativas"></div>
+          <div class="filter-compact-bar">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="searchInput" class="search-input" placeholder="Buscar perfume, casa o nota…" aria-label="Buscar fragancia" />
+            </div>
+            <button type="button" class="mobile-filter-btn" id="btnOpenFiltersSheet" aria-expanded="false" aria-controls="filtersSheet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="7" x2="17" y1="12" y2="12"/><line x1="10" x2="14" y1="18" y2="18"/></svg>
+              <span>Filtros</span>
+              <span class="filter-count-badge tabular" id="mobileFilterCount" hidden>0</span>
+            </button>
+          </div>
 
-          <div class="controls-row">
-            <div class="controls-left">
-              <div class="search-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="search" id="searchInput" class="search-input" placeholder="Buscar perfume, casa o nota…" aria-label="Buscar fragancia" />
+          <div class="filters-sheet-wrap" id="filtersSheet" role="dialog" aria-modal="true" aria-labelledby="filtersSheetTitle" aria-hidden="true">
+            <div class="filters-sheet-handle" aria-hidden="true"></div>
+            <div class="filters-sheet-head">
+              <h3 id="filtersSheetTitle">Filtros &amp; Orden</h3>
+              <button type="button" class="modal-close" style="position:static; width:32px; height:32px;" id="btnCloseFiltersSheet" aria-label="Cerrar filtros">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+
+            <div class="filters-sheet-body">
+              <div class="sheet-group">
+                <span class="sheet-label">Familia olfativa</span>
+                <div class="chips-scroll" id="familyChips" role="group" aria-label="Familias olfativas"></div>
               </div>
 
-              <select id="genderSelect" class="select-field" aria-label="Filtrar por género">
-                <option value="Todos">Género: Todos</option>
-                <option value="Masculino">Masculino</option>
-                <option value="Femenino">Femenino</option>
-                <option value="Unisex">Unisex</option>
-              </select>
+              <div class="controls-row">
+                <div class="controls-left">
+                  <div class="sheet-field">
+                    <label class="sheet-label" for="genderSelect">Género</label>
+                    <select id="genderSelect" class="select-field" aria-label="Filtrar por género">
+                      <option value="Todos">Género: Todos</option>
+                      <option value="Masculino">Masculino</option>
+                      <option value="Femenino">Femenino</option>
+                      <option value="Unisex">Unisex</option>
+                    </select>
+                  </div>
 
-              <select id="brandSelect" class="select-field" aria-label="Filtrar por marca">
-                <option value="Todas">Marca: Todas</option>
-              </select>
+                  <div class="sheet-field">
+                    <label class="sheet-label" for="brandSelect">Marca</label>
+                    <select id="brandSelect" class="select-field" aria-label="Filtrar por marca">
+                      <option value="Todas">Marca: Todas</option>
+                    </select>
+                  </div>
 
-              <div class="price-range-group">
-                <span>Máx.</span>
-                <input type="range" id="priceRange" min="20" max="100" step="1" value="100" aria-label="Precio máximo en USDT" />
-                <strong class="tabular" id="priceRangeValue">$100</strong>
+                  <div class="sheet-field sheet-field-range">
+                    <label class="sheet-label" for="priceRange">Precio máximo USDT</label>
+                    <div class="price-range-group">
+                      <span>Máx.</span>
+                      <input type="range" id="priceRange" min="20" max="100" step="1" value="100" aria-label="Precio máximo en USDT" />
+                      <strong class="tabular" id="priceRangeValue">$100</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="controls-right">
+                  <div class="sheet-field">
+                    <label class="sheet-label" for="sortSelect">Ordenar por</label>
+                    <select id="sortSelect" class="select-field" aria-label="Ordenar fragancias">
+                      <option value="featured">Orden: Destacados</option>
+                      <option value="price-asc">Menor precio USDT</option>
+                      <option value="price-desc">Mayor precio USDT</option>
+                      <option value="projection">Mayor proyección / notas</option>
+                    </select>
+                  </div>
+                  <button type="button" class="reset-link" id="btnResetFilters" hidden>Limpiar</button>
+                </div>
               </div>
             </div>
 
-            <div style="display:flex; align-items:center; gap:0.6rem;">
-              <select id="sortSelect" class="select-field" aria-label="Ordenar fragancias">
-                <option value="featured">Orden: Destacados</option>
-                <option value="price-asc">Menor precio USDT</option>
-                <option value="price-desc">Mayor precio USDT</option>
-                <option value="projection">Mayor proyección / notas</option>
-              </select>
-              <button type="button" class="reset-link" id="btnResetFilters" hidden>Limpiar</button>
+            <div class="filters-sheet-footer">
+              <button type="button" class="btn btn-outline" id="btnSheetClearFilters">Limpiar filtros</button>
+              <button type="button" class="btn btn-primary" id="btnSheetApplyFilters">Aplicar</button>
             </div>
           </div>
         </div>
@@ -415,6 +454,6 @@
   <!-- Toast Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="src/app.js?v=8"></script>
+  <script type="module" src="src/app.js?v=9"></script>
 </body>
 </html>

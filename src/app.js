@@ -56,6 +56,13 @@ const dom = {
   footerSyncInfo: document.getElementById('footerSyncInfo'),
 
   catalogCount: document.getElementById('catalogCount'),
+  filterBar: document.getElementById('filterBar'),
+  filtersSheet: document.getElementById('filtersSheet'),
+  btnOpenFiltersSheet: document.getElementById('btnOpenFiltersSheet'),
+  btnCloseFiltersSheet: document.getElementById('btnCloseFiltersSheet'),
+  btnSheetClearFilters: document.getElementById('btnSheetClearFilters'),
+  btnSheetApplyFilters: document.getElementById('btnSheetApplyFilters'),
+  mobileFilterCount: document.getElementById('mobileFilterCount'),
   familyChips: document.getElementById('familyChips'),
   searchInput: document.getElementById('searchInput'),
   genderSelect: document.getElementById('genderSelect'),
@@ -245,6 +252,17 @@ function getFilteredProducts() {
   return list;
 }
 
+function getActiveSheetFilterCount() {
+  const { family, gender, brand, maxPrice, sort } = state.filters;
+  let count = 0;
+  if (family !== 'Todas') count += 1;
+  if (gender !== 'Todos') count += 1;
+  if (brand !== 'Todas') count += 1;
+  if (maxPrice < state.priceCap) count += 1;
+  if (sort !== 'featured') count += 1;
+  return count;
+}
+
 function updateResetButton() {
   const { family, gender, brand, maxPrice, search, sort } = state.filters;
   const dirty =
@@ -254,7 +272,19 @@ function updateResetButton() {
     maxPrice < state.priceCap ||
     search.trim() !== '' ||
     sort !== 'featured';
-  dom.btnResetFilters.hidden = !dirty;
+  if (dom.btnResetFilters) dom.btnResetFilters.hidden = !dirty;
+
+  const sheetCount = getActiveSheetFilterCount();
+  if (dom.mobileFilterCount) {
+    dom.mobileFilterCount.textContent = String(sheetCount);
+    dom.mobileFilterCount.hidden = sheetCount === 0;
+  }
+  if (dom.btnOpenFiltersSheet) {
+    dom.btnOpenFiltersSheet.classList.toggle('has-active', sheetCount > 0);
+  }
+  if (dom.btnSheetClearFilters) {
+    dom.btnSheetClearFilters.disabled = !dirty;
+  }
 }
 
 /* ---------- Product Card Rendering ---------- */
@@ -262,6 +292,9 @@ function renderProducts() {
   updateResetButton();
   const filtered = getFilteredProducts();
   dom.catalogCount.innerHTML = `<strong>${filtered.length}</strong> de ${state.products.length} fragancias`;
+  if (dom.btnSheetApplyFilters) {
+    dom.btnSheetApplyFilters.textContent = `Aplicar (${filtered.length})`;
+  }
 
   if (filtered.length === 0) {
     dom.productGrid.innerHTML = `
@@ -432,13 +465,15 @@ function animateCatalogStagger() {
 function syncBackdrop() {
   const qvOpen = dom.quickViewModal.classList.contains('is-open');
   const bagOpen = dom.bagDrawer.classList.contains('is-open');
-  const anyOpen = qvOpen || bagOpen;
+  const sheetOpen = Boolean(dom.filtersSheet?.classList.contains('is-open'));
+  const anyOpen = qvOpen || bagOpen || sheetOpen;
 
   dom.backdrop.classList.toggle('is-open', anyOpen);
   dom.backdrop.setAttribute('aria-hidden', String(!anyOpen));
+  if (dom.filterBar) dom.filterBar.classList.toggle('is-sheet-open', sheetOpen);
 
-  // Keep mobile touch scroll unblocked for drawers; lock body only for centered modal or desktop overlay
-  const isMobile = window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
+  // Keep mobile touch scroll unblocked for drawers/sheets; lock body only for centered modal or desktop overlay
+  const isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
   const shouldLockBody = qvOpen || (bagOpen && !isMobile);
   document.body.classList.toggle('no-scroll', shouldLockBody);
 
@@ -453,7 +488,51 @@ function syncBackdrop() {
   }
 }
 
+function openFiltersSheet() {
+  if (!dom.filtersSheet) return;
+  closeQuickView();
+  closeBag();
+  dom.filtersSheet.classList.add('is-open');
+  dom.filtersSheet.setAttribute('aria-hidden', 'false');
+  dom.btnOpenFiltersSheet?.setAttribute('aria-expanded', 'true');
+  syncBackdrop();
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.filtersSheet);
+    gsap.fromTo(
+      dom.filtersSheet,
+      { y: '100%' },
+      { y: 0, duration: 0.32, ease: 'power3.out' }
+    );
+  }
+}
+
+function closeFiltersSheet() {
+  if (!dom.filtersSheet || !dom.filtersSheet.classList.contains('is-open')) return;
+  dom.filtersSheet.classList.remove('is-open');
+  dom.filtersSheet.setAttribute('aria-hidden', 'true');
+  dom.btnOpenFiltersSheet?.setAttribute('aria-expanded', 'false');
+  syncBackdrop();
+
+  const gsap = getGsap();
+  if (gsap) {
+    gsap.killTweensOf(dom.filtersSheet);
+    gsap.to(dom.filtersSheet, {
+      y: '105%',
+      duration: 0.22,
+      ease: 'power2.in',
+      onComplete: () => {
+        if (!dom.filtersSheet.classList.contains('is-open')) {
+          gsap.set(dom.filtersSheet, { clearProps: 'transform' });
+        }
+      },
+    });
+  }
+}
+
 function openQuickView(product) {
+  closeFiltersSheet();
   closeBag();
   renderQuickViewContent(dom.quickViewContent, product, state.meta, 'usdt', {
     onAdd: (p) => {
@@ -491,6 +570,7 @@ function closeQuickView() {
 }
 
 function openBag() {
+  closeFiltersSheet();
   closeQuickView();
   dom.bagDrawer.classList.add('is-open');
   dom.bagDrawer.setAttribute('aria-hidden', 'false');
@@ -619,10 +699,35 @@ function bindEvents() {
   });
   dom.btnResetFilters?.addEventListener('click', resetFilters);
 
+  // Mobile Filter Bottom-Sheet
+  dom.btnOpenFiltersSheet?.addEventListener('click', openFiltersSheet);
+  dom.btnCloseFiltersSheet?.addEventListener('click', closeFiltersSheet);
+  dom.btnSheetApplyFilters?.addEventListener('click', closeFiltersSheet);
+  dom.btnSheetClearFilters?.addEventListener('click', () => {
+    resetFilters();
+    showToast('Filtros restablecidos');
+  });
+
+  if (window.matchMedia) {
+    const desktopMq = window.matchMedia('(min-width: 769px)');
+    const onMqChange = (e) => {
+      if (e.matches && dom.filtersSheet) {
+        dom.filtersSheet.classList.remove('is-open');
+        dom.filtersSheet.setAttribute('aria-hidden', 'false');
+        dom.btnOpenFiltersSheet?.setAttribute('aria-expanded', 'false');
+        const gsap = getGsap();
+        if (gsap) gsap.set(dom.filtersSheet, { clearProps: 'transform' });
+        syncBackdrop();
+      }
+    };
+    if (desktopMq.addEventListener) desktopMq.addEventListener('change', onMqChange);
+  }
+
   // Overlays
   dom.backdrop?.addEventListener('click', () => {
     closeQuickView();
     closeBag();
+    closeFiltersSheet();
   });
   dom.btnCloseQuickView?.addEventListener('click', closeQuickView);
   dom.btnOpenBag?.addEventListener('click', openBag);
@@ -681,6 +786,7 @@ function bindEvents() {
     if (e.key === 'Escape') {
       closeQuickView();
       closeBag();
+      closeFiltersSheet();
       toggleAiPanel(false);
     }
   });
@@ -769,6 +875,9 @@ function runStepSafely(stepName, fn) {
 /* ---------- Bootstrap ---------- */
 async function init() {
   initGsapFlag();
+  if (dom.filtersSheet && window.matchMedia && window.matchMedia('(min-width: 769px)').matches) {
+    dom.filtersSheet.setAttribute('aria-hidden', 'false');
+  }
   runStepSafely('animación hero', () => animateHeroEntrance());
   runStepSafely('esqueleto de carga', () => renderSkeletons(6));
   runStepSafely('eventos de navegación y filtros', () => bindEvents());
